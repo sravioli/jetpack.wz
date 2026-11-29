@@ -26,7 +26,8 @@ jetpack.setup(opts?: Jetpack.Options) -> Jetpack
 ```
 
 Configure jetpack, put the pinned clones on `package.path`, install missing
-ones, and hook `wezterm.plugin.require`/`list`. Safe on every reload.
+ones, hook `wezterm.plugin.require`/`list`, then run each spec's `init` or
+`setup(opts)`. Safe on every reload.
 
 **Parameters:**
 
@@ -190,7 +191,7 @@ Show the picker's hints elsewhere (e.g. chord's status bar). Call before
 jetpack.apply_to_config(c: table) -> table
 ```
 
-Register the picker's key table, and run the specs' `opts`/`config`.
+Register the picker's key table, and run the specs' `config`.
 
 **Parameters:**
 
@@ -215,7 +216,17 @@ Values:
 - `Jetpack.SpecInput.branch` (`string?`)
 - `Jetpack.SpecInput.dir` (`string?`): local checkout: loaded as-is, never touched by git.
 - `Jetpack.SpecInput.enabled` (`(boolean|fun():boolean)?`): false, or a function that says no, drops the entry.
-- `Jetpack.SpecInput.opts` (`table?`): passed to the plugin's `apply_to_config(config, opts)`.
+- `Jetpack.SpecInput.dependencies` (`(string|Jetpack.SpecInput)[]?`): plugins this one needs: installed, pinned and set up before it.
+- `Jetpack.SpecInput.dev` (`boolean?`): load from `dev.path`; `false` opts out of `dev.patterns`.
+- `Jetpack.SpecInput.opts` (`(table|fun(plugin: any):table)?`): for `setup(opts)`, else `apply_to_config`; a function runs late.
+
+### Jetpack.SpecInput.init
+
+```lua
+Jetpack.SpecInput.init(plugin: any, opts: table|nil)
+```
+
+Runs in `jetpack.setup` instead of `setup(opts)`.
 
 ### Jetpack.SpecInput.config
 
@@ -223,7 +234,7 @@ Values:
 Jetpack.SpecInput.config(plugin: any, config: table, opts: table|nil)
 ```
 
-Runs instead of `apply_to_config`.
+Runs in `jetpack.apply_to_config`.
 
 ## Types
 
@@ -251,6 +262,13 @@ Fields:
 
 - `level` (`"info"|"ok"|"warn"`)
 - `text` (`string`)
+
+### Jetpack.DevOptions
+
+Fields:
+
+- `path` (`string`, optional): folder of local checkouts, one per repository name (`<path>/chord.wz`).
+- `patterns` (`string[]`, optional): load every plugin whose id contains one of these from `path`.
 
 ### Jetpack.Keybind
 
@@ -281,6 +299,7 @@ Fields:
 - `lockfile` (`string`, optional): default: `<config dir>/jetpack-lock.json`.
 - `git` (`string`, optional): git executable (name or path). Default `git`.
 - `picker` (`Jetpack.PickerOptions`, optional)
+- `dev` (`Jetpack.DevOptions`, optional): local checkouts for `dev` specs. A missing checkout keeps the clone.
 
 ### Jetpack.PickerOptions
 

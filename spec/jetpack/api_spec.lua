@@ -188,9 +188,101 @@ describe("jetpack.api", function()
       local c = jetpack.apply_to_config {}
       assert.is_true(c.d)
       assert.matches(
-        "acme/pc: has `opts` but no `apply_to_config`",
+        "acme/pc: has `opts` but neither `setup` nor `apply_to_config`",
         table.concat(logged "log_error")
       )
+    end)
+  end)
+
+  describe("init and setup", function()
+    local function plugin(name, body)
+      local dir = tmp .. "/" .. name
+      sh(("mkdir -p '%s/plugin'"):format(dir))
+      local f = io.open(dir .. "/plugin/init.lua", "w")
+      f:write(body)
+      f:close()
+      return dir
+    end
+
+    local SETUP = "local M = {} function M.setup(o) M.got = o end "
+      .. "function M.apply_to_config(c, o) c.applied = o or 'none' end return M"
+
+    it("passes opts to setup in jetpack.setup, not to apply_to_config", function()
+      local dir = plugin("ps", SETUP)
+      setup(with_own { "acme/ps", dir = dir, opts = { v = 1 } })
+      local p = jetpack.require "acme/ps"
+      assert.same({ v = 1 }, p.got)
+      assert.is_nil(jetpack.apply_to_config({}).applied)
+    end)
+
+    it("calls an opts function with the plugin, after pinning", function()
+      local dir = plugin("pf", SETUP)
+      local seen
+      setup(with_own {
+        "acme/pf",
+        dir = dir,
+        opts = function(p)
+          seen = p
+          return { v = 2 }
+        end,
+      })
+      local p = jetpack.require "acme/pf"
+      assert.equal(p, seen)
+      assert.same({ v = 2 }, p.got)
+    end)
+
+    it("runs init instead of setup, and hands config the resolved opts", function()
+      local dir = plugin("pi", SETUP)
+      local init_opts, config_opts
+      setup(with_own {
+        "acme/pi",
+        dir = dir,
+        opts = function()
+          return { v = 3 }
+        end,
+        init = function(_, o)
+          init_opts = o
+        end,
+        config = function(_, _, o)
+          config_opts = o
+        end,
+      })
+      assert.is_nil(jetpack.require("acme/pi").got)
+      jetpack.apply_to_config {}
+      assert.same({ v = 3 }, init_opts)
+      assert.equal(init_opts, config_opts)
+    end)
+
+    it("logs an init that fails and sets up the rest", function()
+      local a = plugin("pe", SETUP)
+      local b = plugin("pg", SETUP)
+      setup(with_own({
+        "acme/pe",
+        dir = a,
+        init = function()
+          error "boom"
+        end,
+      }, { "acme/pg", dir = b, opts = { ok = true } }))
+      assert.same({ ok = true }, jetpack.require("acme/pg").got)
+      assert.matches("acme/pe: .*boom", table.concat(logged "log_error"))
+    end)
+
+    it("sets up dependencies before the plugin that needs them", function()
+      local order = {}
+      _G.__jetpack_order = order
+      local dep =
+        plugin("pdep", "return { setup = function() table.insert(__jetpack_order, 'dep') end }")
+      local main =
+        plugin("pmain", "return { setup = function() table.insert(__jetpack_order, 'main') end }")
+      setup(with_own {
+        "acme/pmain",
+        dir = main,
+        opts = {},
+        dependencies = { { "acme/pdep", dir = dep, opts = {} } },
+      })
+      _G.__jetpack_order = nil
+      assert.same({ "dep", "main" }, order)
+      assert.is_truthy(state.by_id["acme/pdep"])
     end)
   end)
 

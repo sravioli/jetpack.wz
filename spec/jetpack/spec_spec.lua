@@ -114,5 +114,100 @@ describe("jetpack.spec", function()
         spec.normalize({ "a/b", config = {} }, "/r")
       end)
     end)
+
+    it("take opts as a function, and reject a bad init, dependencies or dev", function()
+      local f = function() end
+      assert.equal(f, spec.normalize({ "a/b", opts = f, init = f }, "/r").opts)
+      for _, bad in ipairs {
+        { "a/b", init = {} },
+        { "a/b", dependencies = "x/y" },
+        { "a/b", dev = "yes" },
+      } do
+        assert.has_error(function()
+          spec.normalize(bad, "/r")
+        end)
+      end
+    end)
+  end)
+
+  describe("dependencies", function()
+    local function ids(list)
+      local out = {}
+      for _, s in ipairs(list) do
+        out[#out + 1] = s.id
+      end
+      return out
+    end
+
+    it("come before the plugin that needs them, once", function()
+      local list = spec.list({
+        { "a/one", dependencies = { "d/shared", { "d/own", dependencies = { "d/deep" } } } },
+        { "a/two", dependencies = { "d/shared" } },
+      }, "/r")
+      assert.same({ "d/shared", "d/deep", "d/own", "a/one", "a/two" }, ids(list))
+    end)
+
+    it("use a listed entry, moved up to the first plugin that needs it", function()
+      local list, by_id = spec.list({
+        { "a/one", dependencies = { { "d/x", tag = "0.1.0" } } },
+        { "d/x", tag = "2.0.0" },
+      }, "/r")
+      assert.same({ "d/x", "a/one" }, ids(list))
+      assert.equal("2.0.0", by_id["d/x"].tag)
+    end)
+
+    it("survive a cycle, and leave with a disabled plugin", function()
+      assert.same(
+        { "a/b", "a/a" },
+        ids(spec.list({ { "a/a", dependencies = { { "a/b", dependencies = { "a/a" } } } } }, "/r"))
+      )
+      assert.same(
+        {},
+        ids(spec.list({ { "a/a", enabled = false, dependencies = { "d/x" } } }, "/r"))
+      )
+    end)
+
+    it("still reject a plugin listed twice", function()
+      assert.has_error(function()
+        spec.list({ "a/b", "a/b" }, "/r")
+      end)
+    end)
+  end)
+
+  describe("dev", function()
+    local tmp
+
+    before_each(function()
+      tmp = os.tmpname()
+      os.remove(tmp)
+      os.execute(("mkdir -p '%s/chord.wz/plugin'"):format(tmp))
+      local f = io.open(tmp .. "/chord.wz/plugin/init.lua", "w")
+      f:write "return {}"
+      f:close()
+    end)
+
+    after_each(function()
+      os.execute(("rm -rf '%s'"):format(tmp))
+    end)
+
+    it("loads matching plugins from their checkout under dev.path", function()
+      local _, by_id = spec.list({ "me/chord.wz", "me/lantern.wz", "other/x" }, "/r", {
+        path = tmp,
+        patterns = { "me/" },
+      })
+      assert.equal(tmp .. "/chord.wz", by_id["me/chord.wz"].path)
+      assert.is_true(by_id["me/chord.wz"].local_dir)
+      -- No checkout: keeps its clone.
+      assert.equal("/r/me__lantern.wz", by_id["me/lantern.wz"].path)
+      assert.equal("/r/other__x", by_id["other/x"].path)
+    end)
+
+    it("follows a spec's dev flag over the patterns", function()
+      local dev = { path = tmp, patterns = { "me/" } }
+      local _, by_id = spec.list({ { "me/chord.wz", dev = false } }, "/r", dev)
+      assert.is_false(by_id["me/chord.wz"].local_dir)
+      _, by_id = spec.list({ { "you/chord.wz", dev = true } }, "/r", { path = tmp })
+      assert.is_true(by_id["you/chord.wz"].local_dir)
+    end)
   end)
 end)

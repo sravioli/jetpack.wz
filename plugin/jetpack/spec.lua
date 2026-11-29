@@ -19,8 +19,11 @@ local semver = require "jetpack.semver"
 ---@field branch?  string
 ---@field dir?     string   Local checkout: loaded as-is, never touched by git.
 ---@field enabled? boolean|fun():boolean  False, or a function that says no, drops the entry.
----@field opts?    table    Passed to the plugin's `apply_to_config(config, opts)`.
----@field config?  fun(plugin: any, config: table, opts: table|nil)  Runs instead of `apply_to_config`.
+---@field dependencies? (string|Jetpack.SpecInput)[]  Plugins this one needs: installed, pinned and set up before it.
+---@field dev?     boolean  Load from `dev.path`; `false` opts out of `dev.patterns`.
+---@field opts?    table|fun(plugin: any): table  For `setup(opts)`, else `apply_to_config`; a function runs late.
+---@field init?    fun(plugin: any, opts: table|nil)  Runs in `jetpack.setup` instead of `setup(opts)`.
+---@field config?  fun(plugin: any, config: table, opts: table|nil)  Runs in `jetpack.apply_to_config`.
 
 ---@class Jetpack.Spec
 ---@field id        string  Lockfile key: `owner/repo` on GitHub, else the URL without scheme.
@@ -34,8 +37,10 @@ local semver = require "jetpack.semver"
 ---@field tag?      string
 ---@field commit?   string
 ---@field branch?   string
----@field opts?     table
+---@field opts?     table|function
+---@field init?     function
 ---@field config?   function
+---@field resolved? { opts: table|nil, apply: boolean|nil }  Set by setup: `opts`, and if `apply_to_config` takes them.
 
 local M = {}
 
@@ -86,11 +91,19 @@ function M.normalize(entry, root)
   if type(source) ~= "string" or source == "" then
     error("spec needs `owner/repo` or `url`", 0)
   end
-  if entry.opts ~= nil and type(entry.opts) ~= "table" then
-    error(("%s: `opts` must be a table"):format(source), 0)
+  if entry.opts ~= nil and type(entry.opts) ~= "table" and type(entry.opts) ~= "function" then
+    error(("%s: `opts` must be a table or a function"):format(source), 0)
   end
-  if entry.config ~= nil and type(entry.config) ~= "function" then
-    error(("%s: `config` must be a function"):format(source), 0)
+  for _, k in ipairs { "init", "config" } do
+    if entry[k] ~= nil and type(entry[k]) ~= "function" then
+      error(("%s: `%s` must be a function"):format(source, k), 0)
+    end
+  end
+  if entry.dependencies ~= nil and type(entry.dependencies) ~= "table" then
+    error(("%s: `dependencies` must be a list"):format(source), 0)
+  end
+  if entry.dev ~= nil and type(entry.dev) ~= "boolean" then
+    error(("%s: `dev` must be a boolean"):format(source), 0)
   end
   for _, k in ipairs { "name", "version", "tag", "commit", "branch", "dir" } do
     if entry[k] ~= nil and (type(entry[k]) ~= "string" or entry[k] == "") then
@@ -129,8 +142,42 @@ function M.normalize(entry, root)
     commit = entry.commit,
     branch = entry.branch,
     opts = entry.opts,
+    init = entry.init,
     config = entry.config,
   }
+end
+
+---Point `s` at its checkout under `dev.path` when `dev` applies and the
+---checkout exists; otherwise it keeps its clone.
+---@param s Jetpack.Spec
+---@param entry string|Jetpack.SpecInput
+---@param dev? { path?: string, patterns?: string[] }
+local function apply_dev(s, entry, dev)
+  if s.local_dir or not (dev and dev.path) then
+    return
+  end
+  local flag = nil
+  if type(entry) == "table" then
+    flag = entry.dev
+  end
+  local wanted = flag == true
+  if flag == nil then
+    for _, pattern in ipairs(dev.patterns or {}) do
+      if s.id:find(pattern, 1, true) then
+        wanted = true
+        break
+      end
+    end
+  end
+  if not wanted then
+    return
+  end
+  local path = expand(dev.path) .. "/" .. (s.id:match "[^/]+$" or s.id)
+  local f = io.open(path .. "/plugin/init.lua", "r")
+  if f then
+    f:close()
+    s.path, s.local_dir = path, true
+  end
 end
 
 ---Whether an entry takes part: `enabled` is not false, and a function it is
@@ -154,27 +201,56 @@ local function enabled(entry)
 end
 
 ---Normalize a list of specs, rejecting duplicates. Disabled entries are
----dropped first, so two entries for one plugin can pick by `enabled`.
+---dropped first, so two entries for one plugin can pick by `enabled`. Each
+---plugin's `dependencies` come before it; a dependency that is also listed
+---uses the listed entry, moved up to the first plugin that needs it.
 ---@param entries (string|Jetpack.SpecInput)[]
 ---@param root string
+---@param dev? { path?: string, patterns?: string[] }
 ---@return Jetpack.Spec[] list
 ---@return table<string, Jetpack.Spec> by_id
 ---@return table<string, Jetpack.Spec> by_url keyed by `url_key`
-function M.list(entries, root)
+function M.list(entries, root, dev)
   if type(entries) ~= "table" then
     error("`spec` must be a list", 0)
   end
-  local list, by_id, by_url = {}, {}, {}
+  local listed, order = {}, {}
   for _, entry in ipairs(entries) do
     if enabled(entry) then
       local s = M.normalize(entry, root)
-      if by_id[s.id] then
+      if listed[s.id] then
         error(("duplicate spec: %s"):format(s.id), 0)
       end
-      list[#list + 1] = s
-      by_id[s.id] = s
-      by_url[M.url_key(s.url)] = s
+      apply_dev(s, entry, dev)
+      listed[s.id] = { spec = s, entry = entry }
+      order[#order + 1] = s.id
     end
+  end
+
+  local list, by_id, by_url, visiting = {}, {}, {}, {}
+  local function add(s, entry)
+    if by_id[s.id] or visiting[s.id] then
+      return
+    end
+    visiting[s.id] = true
+    for _, dep in ipairs(type(entry) == "table" and entry.dependencies or {}) do
+      if enabled(dep) then
+        local d = M.normalize(dep, root)
+        local known = listed[d.id]
+        if known then
+          add(known.spec, known.entry)
+        else
+          apply_dev(d, dep, dev)
+          add(d, dep)
+        end
+      end
+    end
+    list[#list + 1] = s
+    by_id[s.id] = s
+    by_url[M.url_key(s.url)] = s
+  end
+  for _, id in ipairs(order) do
+    add(listed[id].spec, listed[id].entry)
   end
   return list, by_id, by_url
 end

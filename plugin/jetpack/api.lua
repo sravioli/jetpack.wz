@@ -85,15 +85,54 @@ local function install_missing()
   end
 end
 
+---Run `fn` for spec `s`; a failure is logged and skipped, so one bad entry
+---never breaks the config.
+---@param s Jetpack.Spec
+---@param fn function
+local function guarded(s, fn)
+  local ok, err = pcall(fn)
+  if not ok then
+    wezterm.log_error(("[jetpack] %s: %s"):format(s.id, tostring(err)))
+  end
+end
+
+---Each spec with `init` or `opts`, dependencies first: resolve `opts` (a
+---function runs now, after pinning), then `init(plugin, opts)`, else the
+---plugin's `setup(opts)`. A plugin with neither `setup` nor `init` gets its
+---`opts` in `apply_to_config` instead.
+local function init_plugins()
+  for _, s in ipairs(state.list) do
+    s.resolved = nil
+    if s.init or s.opts ~= nil then
+      guarded(s, function()
+        local plugin = M.require(s.id)
+        local opts = s.opts
+        if type(opts) == "function" then
+          opts = opts(plugin)
+        end
+        s.resolved = { opts = opts }
+        if s.init then
+          s.init(plugin, opts)
+        elseif opts ~= nil and type(plugin) == "table" and type(plugin.setup) == "function" then
+          plugin.setup(opts)
+        elseif opts ~= nil then
+          s.resolved.apply = true
+        end
+      end)
+    end
+  end
+end
+
 ---Configure jetpack, put the pinned clones on `package.path`, install missing
----ones, and hook `wezterm.plugin.require`/`list`. Safe on every reload.
+---ones, hook `wezterm.plugin.require`/`list`, then run each spec's `init` or
+---`setup(opts)`. Safe on every reload.
 ---@param opts? Jetpack.Options
 ---@return Jetpack
 function M.setup(opts)
   local started = hook.now()
   local cfg = config.parse(opts)
   state.timings = {}
-  local list, by_id, by_url = spec.list(cfg.spec, cfg.root)
+  local list, by_id, by_url = spec.list(cfg.spec, cfg.root, cfg.dev)
   for _, id in ipairs(OWN) do
     if not by_id[id] then
       -- warp 1.0 added `filesystem.write_file`, which the lockfile needs.
@@ -120,6 +159,7 @@ function M.setup(opts)
   if cfg.validate then
     config.validate(opts)
   end
+  init_plugins()
   if cfg.timings then
     state.timings.setup = hook.now() - started
   end
@@ -252,30 +292,27 @@ function M.set_picker_adapter(adapter)
   require("jetpack.picker").set_adapter(adapter)
 end
 
----Give each spec with `opts` or `config` its turn: `config(plugin, c, opts)`,
----else `plugin.apply_to_config(c, opts)`. A plugin that fails is logged and
----skipped, so one bad entry never breaks the config.
+---Each spec's `config(plugin, c, opts)`; a plugin whose `opts` found no
+---`setup` gets `apply_to_config(c, opts)`.
 ---@param c table WezTerm config
 local function configure_plugins(c)
   for _, s in ipairs(state.list) do
-    if s.config or s.opts then
-      local ok, err = pcall(function()
+    local resolved = s.resolved or {}
+    if s.config or resolved.apply then
+      guarded(s, function()
         local plugin = M.require(s.id)
         if s.config then
-          return s.config(plugin, c, s.opts)
+          return s.config(plugin, c, resolved.opts)
         elseif type(plugin) == "table" and type(plugin.apply_to_config) == "function" then
-          return plugin.apply_to_config(c, s.opts)
+          return plugin.apply_to_config(c, resolved.opts)
         end
-        error("has `opts` but no `apply_to_config`; give the spec a `config` function", 0)
+        error("has `opts` but neither `setup` nor `apply_to_config`; give the spec an `init`", 0)
       end)
-      if not ok then
-        wezterm.log_error(("[jetpack] %s: %s"):format(s.id, tostring(err)))
-      end
     end
   end
 end
 
----Register the picker's key table, and run the specs' `opts`/`config`.
+---Register the picker's key table, and run the specs' `config`.
 ---@param c table WezTerm config
 ---@return table
 function M.apply_to_config(c)

@@ -30,6 +30,28 @@ describe("jetpack.config validation (warden)", function()
     assert.matches("spec%[2%] %(c/d%): verison", w[1])
   end)
 
+  it("accepts init, dependencies and dev, and checks entries inside dependencies", function()
+    local f = function() end
+    config.validate {
+      dev = { path = "~/src", patterns = { "me/" } },
+      spec = {
+        { "a/b", opts = f, init = f, dev = true, dependencies = { { "c/d", verison = "1" } } },
+      },
+    }
+    local w = warnings()
+    assert.equal(1, #w)
+    assert.matches("spec%[1%] %(a/b%)%.dependencies%[1%] %(c/d%): verison", w[1])
+  end)
+
+  it("parses dev, expanding its path", function()
+    local cfg = config.parse { dev = { path = "~/src/", patterns = { "me/" } } }
+    assert.equal((wezterm.home_dir or os.getenv "HOME") .. "/src", cfg.dev.path)
+    assert.same({ "me/" }, cfg.dev.patterns)
+    assert.has_error(function()
+      config.parse { dev = { path = "" } }
+    end)
+  end)
+
   it("warns about unknown options, at any depth", function()
     config.validate { roots = "/x", picker = { titel = "x", keys = { updte = { key = "u" } } } }
     local all = table.concat(warnings(), "\n")

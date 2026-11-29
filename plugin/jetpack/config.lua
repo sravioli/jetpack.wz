@@ -25,6 +25,10 @@ local wezterm = require "wezterm"
 ---@field interval_hours? number   Hours between checks. Minimum 1, default 24.
 ---@field delay_seconds?  number   Wait after the first window event. Default 10.
 
+---@class Jetpack.DevOptions
+---@field path?     string    Folder of local checkouts, one per repository name (`<path>/chord.wz`).
+---@field patterns? string[]  Load every plugin whose id contains one of these from `path`.
+
 ---@class Jetpack.Options
 ---@field spec?     (string|Jetpack.SpecInput)[]
 ---@field strict?   boolean  Raise instead of loading WezTerm's unpinned copy of a plugin whose clone is missing.
@@ -35,6 +39,7 @@ local wezterm = require "wezterm"
 ---@field lockfile? string  Default: `<config dir>/jetpack-lock.json`.
 ---@field git?      string  git executable (name or path). Default `git`.
 ---@field picker?   Jetpack.PickerOptions
+---@field dev?      Jetpack.DevOptions  Local checkouts for `dev` specs. A missing checkout keeps the clone.
 
 local M = {}
 
@@ -62,6 +67,7 @@ function M.defaults()
     root = M.default_root(),
     lockfile = (wezterm.config_dir or "."):gsub("\\", "/") .. "/jetpack-lock.json",
     git = "git",
+    dev = { patterns = {} },
     strict = false,
     validate = true,
     timings = true,
@@ -109,6 +115,7 @@ function M.parse(opts)
   check_table(opts, "options")
   check_table(opts.picker, "picker")
   check_table(opts.picker and opts.picker.keys, "picker.keys")
+  check_table(opts.dev, "dev")
   local cfg = M.defaults()
   for _, k in ipairs { "root", "lockfile", "git" } do
     if opts[k] ~= nil then
@@ -120,6 +127,16 @@ function M.parse(opts)
   end
   if opts.spec ~= nil then
     cfg.spec = opts.spec
+  end
+  if opts.dev then
+    if opts.dev.path ~= nil then
+      if type(opts.dev.path) ~= "string" or opts.dev.path == "" then
+        error("`dev.path` must be a non-empty string", 0)
+      end
+      cfg.dev.path = require("jetpack.spec").expand(opts.dev.path)
+    end
+    check_table(opts.dev.patterns, "dev.patterns")
+    cfg.dev.patterns = opts.dev.patterns or {}
   end
   for k, v in pairs(opts.picker or {}) do
     if k ~= "keys" then
@@ -171,6 +188,12 @@ local function build()
       strict = w.boolean():optional(),
       validate = w.boolean():optional(),
       timings = w.boolean():optional(),
+      dev = w.object({
+        path = text(),
+        patterns = w.array(w.string():not_empty()):optional(),
+      })
+        :unknown("warn")
+        :optional(),
       auto_check = w.union({
         w.literal(false),
         w.object({
@@ -212,7 +235,10 @@ local function build()
       branch = text(),
       dir = text(),
       enabled = w.any():optional(),
-      opts = w.table():optional(),
+      dependencies = w.table():optional(),
+      dev = w.boolean():optional(),
+      opts = w.any():optional(),
+      init = w.any():optional(),
       config = w.any():optional(),
     }):unknown "warn",
   }
@@ -245,18 +271,25 @@ function M.validate(opts)
   end
   local s = built
   report("", s.options:safe_parse(opts or {}))
-  for i, entry in ipairs((opts or {}).spec or {}) do
-    if type(entry) == "table" then
-      local named = {}
-      for k, v in pairs(entry) do
-        if k ~= 1 then
-          named[k] = v
+  local function entries(list, where)
+    for i, entry in ipairs(list) do
+      if type(entry) == "table" then
+        local named = {}
+        for k, v in pairs(entry) do
+          if k ~= 1 then
+            named[k] = v
+          end
+        end
+        local label = type(entry[1]) == "string" and entry[1] or entry.url or "?"
+        local at = ("%s[%d] (%s)"):format(where, i, tostring(label))
+        report(at .. ": ", s.entry:safe_parse(named))
+        if type(entry.dependencies) == "table" then
+          entries(entry.dependencies, at .. ".dependencies")
         end
       end
-      local label = type(entry[1]) == "string" and entry[1] or entry.url or "?"
-      report(("spec[%d] (%s): "):format(i, tostring(label)), s.entry:safe_parse(named))
     end
   end
+  entries((opts or {}).spec or {}, "spec")
 end
 
 ---@return table

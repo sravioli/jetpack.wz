@@ -148,8 +148,11 @@ the version.
 | `dir`          | A local checkout. jetpack loads it as it is and never runs git on it. Use it for plugin development.                                                                                  |
 | `name`         | The display name. The default is the repository name.                                                                                                                                 |
 | `enabled`      | `false`, or a function that returns a falsy value, drops the entry as if it were not listed. Two entries for one plugin can pick by condition.                                        |
-| `opts`         | A table. `jetpack.apply_to_config(config)` calls the plugin's `apply_to_config(config, opts)` with it.                                                                                |
-| `config`       | A function `config(plugin, config, opts)` that runs instead of `apply_to_config`, for plugins with another entry point.                                                               |
+| `opts`         | A table, or a function `opts(plugin)` that returns one. `jetpack.setup` passes it to the plugin's `setup(opts)`. A plugin without `setup` gets it in `apply_to_config(config, opts)`. |
+| `init`         | A function `init(plugin, opts)` that runs in `jetpack.setup` instead of `setup(opts)`.                                                                                                |
+| `config`       | A function `config(plugin, config, opts)` that runs in `jetpack.apply_to_config`, for work that needs the WezTerm config.                                                             |
+| `dependencies` | A list of specs this plugin needs. They are installed, pinned and set up before it.                                                                                                   |
+| `dev`          | `true` loads the plugin from `dev.path`; `false` keeps it off even when `dev.patterns` match.                                                                                         |
 
 If a spec sets more than one version field, `commit` wins, then `tag`, then
 `version`, then `branch`.
@@ -158,11 +161,39 @@ If a spec sets more than one version field, `commit` wins, then `tag`, then
 { "sravioli/chord.wz", opts = { leader = "CTRL|SHIFT" } },
 { "a/linux-only.wz", enabled = wezterm.target_triple:find "linux" ~= nil },
 { "sravioli/lantern.wz", config = function(lantern, c) lantern.rekindle(c) end },
+{ "sravioli/harbor.wz", dependencies = { "sravioli/warp.wz" } },
+-- A function delays `opts` until the plugins are pinned, so it may require them.
+{ "a/b.wz", opts = function() return { font = require("config.font") } end },
 ```
 
 A disabled plugin is not cloned, not locked, and not pinned, so guard its
-`require` too. `opts` and `config` run inside `jetpack.apply_to_config`. A
-plugin that fails there is logged and skipped. The config keeps loading.
+`require` too.
+
+A plugin's life has two steps, in spec order with dependencies first:
+
+1. In `jetpack.setup`, after pinning: `opts` is resolved, then `init(plugin, opts)`
+   runs, or else `plugin.setup(opts)`.
+2. In `jetpack.apply_to_config(config)`: `config(plugin, config, opts)` runs, or
+   else, for a plugin with `opts` but no `setup`, `plugin.apply_to_config(config, opts)`.
+
+A plugin that fails in either step is logged and skipped. The config keeps
+loading.
+
+A dependency that the spec also lists uses the listed entry, moved up to just
+before the first plugin that needs it. Two plugins that need the same
+dependency share one entry: the first one wins.
+
+To work on your own plugins, point `dev.path` at the folder that holds their
+checkouts. Every plugin whose id matches `dev.patterns`, or whose spec sets
+`dev = true`, then loads from `<dev.path>/<repository name>` like a `dir` spec.
+A plugin without a checkout there keeps its clone.
+
+```lua
+jetpack.setup {
+  dev = { path = "~/src/wezterm-plugins", patterns = { "sravioli/" } },
+  spec = { "sravioli/chord.wz", { "sravioli/beacon.wz", dev = false } },
+}
+```
 
 jetpack checks the options and the spec entries with warden.wz on every config
 load. A wrong type or value is an error. An unknown field (for example,
@@ -272,6 +303,7 @@ jetpack.setup {
   lockfile = wezterm.config_dir .. "/jetpack-lock.json",
   git = "git",
   strict = false,
+  dev = { path = nil, patterns = {} },
   validate = true,
   timings = true,
   auto_check = { enabled = true, interval_hours = 24, delay_seconds = 10 },
@@ -295,6 +327,8 @@ jetpack.setup {
 | `lockfile`                  | `string`                                       | `<config dir>/jetpack-lock.json` | The lockfile. Commit it to git.                                                               |
 | `git`                       | `string`                                       | `"git"`                          | The git executable (name or path).                                                            |
 | `strict`                    | `boolean`                                      | `false`                          | Raise an error, instead of loading the unpinned copy of WezTerm, when a clone is missing.     |
+| `dev.path`                  | `string`                                       | `nil`                            | A folder of local checkouts, one per repository name (`<path>/chord.wz`).                     |
+| `dev.patterns`              | `string[]`                                     | `{}`                             | Load every plugin whose id contains one of these from `dev.path`.                             |
 | `validate`                  | `boolean`                                      | `true`                           | Check the options and the specs with warden.wz.                                               |
 | `timings`                   | `boolean`                                      | `true`                           | Time each plugin's load and `setup` for `jetpack.doctor()`. `false` measures nothing.         |
 | `auto_check`                | `table\|false`                                 | see below                        | The background check. `false` turns it off.                                                   |
