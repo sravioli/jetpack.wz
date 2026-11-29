@@ -2,6 +2,21 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [0.2.0](https://github.com/sravioli/jetpack.wz/compare/502ea728f7d3a81ec7900746e253cb0b6c525c96..0.2.0) - 2026-11-23
+#### Features
+- install in parallel, add enabled/opts/config to specs, time loads in doctor - ([85c12f6](https://github.com/sravioli/jetpack.wz/commit/85c12f65c5323f65a89d4d47ac0f5e0e445bfee7)) - sravioli
+#### Documentation
+- state the public API, disabled plugins and what is not supported; bump on perf commits - ([a161bf8](https://github.com/sravioli/jetpack.wz/commit/a161bf89806dc23b300db65a6e37782ace21ffdf)) - sravioli
+#### Tests
+- find a Lua 5.4 interpreter for the lock test - ([e42529f](https://github.com/sravioli/jetpack.wz/commit/e42529f1f79410941c5f4274c31f16b828479090)) - sravioli
+- run five real processes against the lock, spec jetpack.deps - ([5decbcb](https://github.com/sravioli/jetpack.wz/commit/5decbcba567f6036835310b5224a4018d81b4148)) - sravioli
+#### Continuous Integration
+- (**lint**) install selene from its release binary - ([502ea72](https://github.com/sravioli/jetpack.wz/commit/502ea728f7d3a81ec7900746e253cb0b6c525c96)) - sravioli
+#### Style
+- fix lint, format and api doc for the spec fields - ([8193826](https://github.com/sravioli/jetpack.wz/commit/8193826c872cdbbf50a4bd44328c937dbab4dc40)) - sravioli
+
+- - -
+
 ## [0.1.1](https://github.com/sravioli/jetpack.wz/compare/be6b7d85b61bb809feaba4ee8acd839757c3b067..0.1.1) - 2026-11-23
 #### Performance Improvements
 - (**git**) clone without a blob filter - ([be6b7d8](https://github.com/sravioli/jetpack.wz/commit/be6b7d85b61bb809feaba4ee8acd839757c3b067)) - sravioli
