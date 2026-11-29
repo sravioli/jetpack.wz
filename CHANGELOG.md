@@ -2,6 +2,12 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [0.3.0](https://github.com/sravioli/jetpack.wz/compare/86170cb32ed051bd7556d59c328bdcf965d4bedd..0.3.0) - 2026-11-29
+#### Features
+- ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**spec**) pass opts to setup, add init, dependencies and dev - ([86170cb](https://github.com/sravioli/jetpack.wz/commit/86170cb32ed051bd7556d59c328bdcf965d4bedd)) - sravioli
+
+- - -
+
 ## [0.2.0](https://github.com/sravioli/jetpack.wz/compare/502ea728f7d3a81ec7900746e253cb0b6c525c96..0.2.0) - 2026-11-23
 #### Features
 - install in parallel, add enabled/opts/config to specs, time loads in doctor - ([85c12f6](https://github.com/sravioli/jetpack.wz/commit/85c12f65c5323f65a89d4d47ac0f5e0e445bfee7)) - sravioli
