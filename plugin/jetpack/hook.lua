@@ -142,12 +142,35 @@ function M.note_unmanaged(url)
   )
 end
 
+---The plugin bootstrap (`plugin/init.lua` of each plugin) keeps a
+---`plugin.list()` snapshot in GLOBAL and only refreshes it on a miss. Drop it
+---when it puts a managed plugin anywhere but its path now (`dev`, `dir`).
+local function drop_stale_bootstrap(plugin)
+  local global = wezterm.GLOBAL
+  local snapshot = global and global.__bootstrap_plugins
+  if not snapshot then
+    return
+  end
+  for _, p in ipairs(snapshot) do
+    local s = state.by_url[spec.url_key(tostring(p.url))]
+    if s and p.component == s.component and p.plugin_dir ~= s.path then
+      global.__bootstrap_plugins = nil
+      plugin._bootstrap_plugins = nil
+      return
+    end
+  end
+end
+
 ---Wrap `wezterm.plugin.require` and `wezterm.plugin.list`. Idempotent.
 ---A managed plugin whose clone is missing falls back to the original
 ---`require`, so a failed install never breaks the config.
 function M.install()
   local plugin = wezterm.plugin
-  if not plugin or plugin.__jetpack then
+  if not plugin then
+    return
+  end
+  drop_stale_bootstrap(plugin)
+  if plugin.__jetpack then
     return
   end
   local original_require, original_list = plugin.require, plugin.list

@@ -103,6 +103,19 @@ describe("jetpack.hook", function()
     assert.equal("wezterms", list[2].component)
   end)
 
+  it("drops the bootstrap snapshot once it puts a managed plugin elsewhere", function()
+    local entry = { url = managed.url, component = managed.component, plugin_dir = managed.path }
+    wezterm.GLOBAL.__bootstrap_plugins = { entry }
+    hook.install()
+    assert.same({ entry }, wezterm.GLOBAL.__bootstrap_plugins)
+    -- `dir` (or `dev`) moved it: plugins must not find the old directory.
+    entry.plugin_dir = "/old/clone"
+    wezterm.plugin._bootstrap_plugins = { entry }
+    hook.install()
+    assert.is_nil(wezterm.GLOBAL.__bootstrap_plugins)
+    assert.is_nil(wezterm.plugin._bootstrap_plugins)
+  end)
+
   it("wraps only once", function()
     hook.install()
     local wrapped = wezterm.plugin.require
