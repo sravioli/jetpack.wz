@@ -229,7 +229,8 @@ function M.sync(ids)
   local cloned = M.preclone(targets)
   for i, s in ipairs(targets) do
     progress(i, #targets, s.name, "syncing")
-    if not M.exists(s.path) then
+    -- A fresh preclone must go through install: it pins or deletes the clone.
+    if cloned[s.path] ~= nil or not M.exists(s.path) then
       local r, c = install(s, locks, cloned[s.path])
       report[#report + 1], changed = r, changed or c
     else

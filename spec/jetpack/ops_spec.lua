@@ -324,6 +324,44 @@ describe("jetpack operations (git)", function()
     assert.equal(locked, head(s.path))
   end)
 
+  it("sync installs, not merely syncs, two clones it cloned together", function()
+    local src2 = tmp .. "/src2"
+    sh(("git clone -q '%s' '%s'"):format(src, src2))
+    local function specs(tag2)
+      return jetpack.setup {
+        root = tmp .. "/root",
+        lockfile = lockfile,
+        spec = {
+          { url = url, name = "demo", version = "^1" },
+          { url = "file://" .. src2, name = "two", tag = tag2 },
+          { "sravioli/warp.wz", dir = warp_dir },
+          { "sravioli/warden.wz", dir = warden_dir },
+        },
+      }
+    end
+    specs "1.0.0"
+    local by_id = require("jetpack.state").by_id
+    local p1, p2 = by_id[src].path, by_id[src2].path
+    sh(("rm -rf '%s' '%s'"):format(p1, p2))
+    local report = ops.sync()
+    assert.equal("installed", report[1].action)
+    assert.equal("installed", report[2].action)
+    assert.is_true(ops.changed(report))
+    assert.equal(lock_of()[src].commit, head(p1))
+
+    -- An unlocked clone that cannot resolve is deleted, never left unpinned.
+    sh(("rm -rf '%s' '%s'"):format(p1, p2))
+    local locks = lock_of()
+    locks[src2] = nil
+    require("jetpack.lock").write(lockfile, locks)
+    specs "9.9.9"
+    sh(("rm -rf '%s'"):format(p1))
+    report = ops.sync()
+    assert.equal("installed", report[1].action)
+    assert.is_false(report[2].ok)
+    assert.is_false(require("jetpack.hook").exists(p2))
+  end)
+
   it("pins tags and commits", function()
     setup { version = false, tag = "1.0.0" }
     assert.equal("1.0.0", lock_of()[src].ref)
