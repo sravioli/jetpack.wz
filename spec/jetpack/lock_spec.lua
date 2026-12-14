@@ -40,6 +40,24 @@ describe("jetpack.lock", function()
     os.remove(path)
   end)
 
+  it("refuses a commit that is not a hash, and drops such a prev", function()
+    local path = os.tmpname()
+    local function read(plugins)
+      local f = io.open(path, "w")
+      f:write('{ "version": 1, "plugins": ' .. plugins .. " }")
+      f:close()
+      return lock.read(path)
+    end
+    assert.has_error(function()
+      read '{ "a/b": { "commit": "-f" } }'
+    end, path .. ': a/b has commit "-f", which is not a commit hash')
+    assert.same(
+      { ["a/b"] = { commit = "abc123" } },
+      read '{ "a/b": { "commit": "abc123", "prev": "--output=x", "prev_ref": "1.0" } }'
+    )
+    os.remove(path)
+  end)
+
   it("reads the 0.x format (no version) and rewrites it as version 1", function()
     local path = os.tmpname()
     local f = io.open(path, "w")

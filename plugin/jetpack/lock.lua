@@ -64,17 +64,28 @@ function M.read(path)
     end
     plugins = type(data.plugins) == "table" and data.plugins or {}
   end
+  local function str(v)
+    return type(v) == "string" and v or nil
+  end
+  -- Commits reach git as arguments: only a hex hash may, never `-f` or a ref.
+  local function hash(v)
+    return type(v) == "string" and v:match "^%x+$" and v or nil
+  end
   local lock = {}
   for id, entry in pairs(plugins) do
     if type(entry) == "table" and type(entry.commit) == "string" then
-      local function str(v)
-        return type(v) == "string" and v or nil
+      if not hash(entry.commit) then
+        error(
+          ("%s: %s has commit %q, which is not a commit hash"):format(path, id, entry.commit),
+          0
+        )
       end
+      local prev = hash(entry.prev)
       lock[id] = {
         commit = entry.commit,
         ref = str(entry.ref),
-        prev = str(entry.prev),
-        prev_ref = str(entry.prev_ref),
+        prev = prev,
+        prev_ref = prev and str(entry.prev_ref),
       }
     end
   end
