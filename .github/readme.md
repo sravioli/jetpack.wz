@@ -28,7 +28,7 @@ The screenshots show [kanagawa-wave](https://github.com/kanagawa-community/wezte
 
 ### `jetpack.action.open()`
 
-All plugins in one list. The first line shows what needs attention. The rows below it are actions, and they appear only when they apply.
+The picker shows all plugins in one list. The first line shows what needs attention. The rows below it are actions, and they appear only when they apply.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="assets/picker/light.png">
@@ -37,7 +37,7 @@ All plugins in one list. The first line shows what needs attention. The rows bel
 
 ### Plugin menu
 
-Press Enter on a plugin. The menu shows where the plugin stands and only the actions that fit.
+Press Enter on a plugin. The menu shows the state of the plugin and only the actions that fit.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="assets/plugin/light.png">
@@ -46,7 +46,7 @@ Press Enter on a plugin. The menu shows where the plugin stands and only the act
 
 ### See what changed
 
-The commits that an update brings in. Press Enter on a commit to open it on GitHub.
+This view lists the new commits that an update brings. Press Enter on a commit to open it on GitHub.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="assets/changes/light.png">
@@ -55,7 +55,7 @@ The commits that an update brings in. Press Enter on a commit to open it on GitH
 
 ### Results
 
-One row for each plugin: what happened, the version it reached, or why it failed.
+The view has one row for each plugin: what happened, the version it reached, or why it failed.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="assets/results/light.png">
@@ -75,7 +75,7 @@ The modules `jetpack.status` and `jetpack.updates` for mosaic.wz show the open v
 
 ### Requirements
 
-Requires **WezTerm nightly** and Git. Set `git` to the executable path if Git is not on `PATH`.
+jetpack requires **WezTerm nightly** and Git. Set `git` to the executable path if Git is not on `PATH`.
 
 jetpack installs [warp.wz](https://github.com/sravioli/warp.wz) and
 [warden.wz](https://github.com/sravioli/warden.wz) and pins them itself
@@ -139,21 +139,21 @@ commit that matches the spec and writes `jetpack-lock.json`. Press
 Each entry in `spec` is a string or a table. Use one of these fields to choose
 the version.
 
-| Field          | Meaning                                                                                                                                                                               |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `[1]` or `url` | `owner/repo` for GitHub, or a git URL (`https://…`, `file://…`).                                                                                                                      |
-| `version`      | A semver range over tags: `*`, `^1`, `^0.2.1`, `~1.4`, `1.4` (any 1.4.x), `>=1.2`, or an exact `1.4.2`. A leading `v` on tags is allowed. A prerelease matches only an exact version. |
-| `tag`          | One tag.                                                                                                                                                                              |
-| `commit`       | One commit.                                                                                                                                                                           |
-| `branch`       | Follow a branch. If no version field is set, jetpack follows the default branch.                                                                                                      |
-| `dir`          | A local checkout. jetpack loads it as it is and never runs git on it. Use it for plugin development.                                                                                  |
-| `name`         | The display name. The default is the repository name.                                                                                                                                 |
-| `enabled`      | `false`, or a function that returns a falsy value, drops the entry as if it were not listed. Two entries for one plugin can pick by condition.                                        |
-| `opts`         | A table, or a function `opts(plugin)` that returns one. `jetpack.setup` passes it to the plugin's `setup(opts)`. A plugin without `setup` gets it in `apply_to_config(config, opts)`. |
-| `init`         | A function `init(plugin, opts)` that runs in `jetpack.setup` instead of `setup(opts)`.                                                                                                |
-| `config`       | A function `config(plugin, config, opts)` that runs in `jetpack.apply_to_config`, for work that needs the WezTerm config.                                                             |
-| `dependencies` | A list of specs this plugin needs. They are installed, pinned and set up before it.                                                                                                   |
-| `dev`          | `true` loads the plugin from `dev.path`; `false` keeps it off even when `dev.patterns` match.                                                                                         |
+| Field          | Meaning                                                                                                                                                                                   |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[1]` or `url` | `owner/repo` for GitHub, or a git URL (`https://…`, `file://…`).                                                                                                                          |
+| `version`      | A semver range over tags: `*`, `^1`, `^0.2.1`, `~1.4`, `1.4` (any 1.4.x), `>=1.2`, or an exact `1.4.2`. A leading `v` on tags is allowed. A prerelease matches only an exact version.     |
+| `tag`          | One tag.                                                                                                                                                                                  |
+| `commit`       | One commit.                                                                                                                                                                               |
+| `branch`       | Follow a branch. If the spec sets no version field, jetpack follows the default branch.                                                                                                   |
+| `dir`          | A local checkout. jetpack loads it as it is and never runs git on it. Use it for plugin development.                                                                                      |
+| `name`         | The name that jetpack shows. The default is the repository name.                                                                                                                          |
+| `enabled`      | `false`, or a function that returns a falsy value, drops the entry as if it were not listed. Two entries for one plugin can pick by condition.                                            |
+| `opts`         | A table, or a function `opts(plugin)` that returns one. `jetpack.setup` passes it to the plugin's `setup(opts)`. A plugin without `setup` receives it in `apply_to_config(config, opts)`. |
+| `init`         | A function `init(plugin, opts)` that runs in `jetpack.setup` instead of `setup(opts)`.                                                                                                    |
+| `config`       | A function `config(plugin, config, opts)` that runs in `jetpack.apply_to_config`, for work that needs the WezTerm config.                                                                 |
+| `dependencies` | A list of specs this plugin needs. They are installed, pinned and set up before it.                                                                                                       |
+| `dev`          | `true` loads the plugin from `dev.path`. `false` keeps it off even when `dev.patterns` match.                                                                                             |
 
 If a spec sets more than one version field, `commit` wins, then `tag`, then
 `version`, then `branch`.
@@ -177,12 +177,12 @@ A plugin's life has two steps, in spec order with dependencies first:
 2. In `jetpack.apply_to_config(config)`: `config(plugin, config, opts)` runs, or
    else, for a plugin with `opts` but no `setup`, `plugin.apply_to_config(config, opts)`.
 
-A plugin that fails in either step is logged and skipped. The config keeps
+jetpack logs and skips a plugin that fails in either step. The config keeps
 loading.
 
-A dependency that the spec also lists uses the listed entry, moved up to just
-before the first plugin that needs it. Two plugins that need the same
-dependency share one entry: the first one wins.
+A dependency that the spec also lists uses the listed entry. jetpack moves that
+entry to just before the first plugin that needs it. Two plugins that need the
+same dependency share one entry: the first one wins.
 
 To work on your own plugins, point `dev.path` at the folder that holds their
 checkouts. Every plugin whose id matches `dev.patterns`, or whose spec sets
@@ -213,7 +213,7 @@ each plugin. The picker runs the same functions.
 | `jetpack.update(ids?)`                  | Fetches, checks out the newest commit that each spec accepts, and writes it to the lockfile. It keeps the previous commit for `undo`.                                                                |
 | `jetpack.undo(ids?)`                    | Goes back to the version that each plugin had before its last update, and locks it.                                                                                                                  |
 | `jetpack.restore(ids?)`                 | Checks out the locked commits again, for example after you revert the lockfile with git.                                                                                                             |
-| `jetpack.orphans()` / `jetpack.clean()` | Lists, or deletes, the clones that no spec names. jetpack never deletes a clone that has changed or untracked files, or commits on no remote.                                                        |
+| `jetpack.orphans()` / `jetpack.clean()` | Lists, or removes, the clones that no spec names. jetpack never removes a clone that has changed or untracked files, or commits on no remote.                                                        |
 | `jetpack.status()`                      | Shows, for each plugin, the locked version, the checked-out commit, the newest version that `check` found, and a state.                                                                              |
 | `jetpack.doctor()`                      | Reports the health of git, the root, the lockfile, the hooks, the real load path and load time of each plugin (`timings`), and the unpinned plugins. It logs the report line by line and returns it. |
 
@@ -241,21 +241,27 @@ The rows below it are actions. jetpack shows a row only when it applies.
 | Fix _N_ plugins                | Plugins are missing, moved by hand, or not locked | Installs, restores, or locks them, as the hint says.                                        |
 | _N_ plugins are not pinned     | Plugins load without a spec entry                 | Lists them with the spec line that pins each one. Enter copies it.                          |
 | Check for updates              | Always                                            | Fetches every plugin and shows when the check last ran.                                     |
-| Remove _N_ unused clones       | Clones exist that no spec names                   | Asks first, then deletes them.                                                              |
+| Remove _N_ unused clones       | Clones exist that no spec names                   | Asks first, then removes them.                                                              |
 | Health report                  | Always                                            | Shows `jetpack.doctor()`. Enter copies it.                                                  |
 
 The icons and state words use the ANSI colors of your color scheme. Each
-color has one meaning: aqua for an update, lime for a good state, yellow for a
-fix that is needed, blue for information, fuchsia for a plugin that is not
-managed or has local changes, and red for a failure or a removal.
+color has one meaning:
 
-The plugins follow the actions. Plugins that need attention come first, with
-their version and state in plain words.
+- Aqua: an update.
+- Lime: a good state.
+- Yellow: a necessary fix.
+- Blue: information.
+- Fuchsia: a plugin that jetpack does not manage, or that has local changes.
+- Red: a failure or a removal.
+
+The plugin rows come after the action rows. Plugins that need attention come
+first, with their version and state in plain words.
 
 Press Enter on a plugin to open its menu. The menu has one sentence about the
 plugin and only the actions that fit. Examples are _Update to 1.2.0_,
-_See what changed_, _Undo the last update_, _Go back to the locked version_,
-_Open the repository_, and _Copy the locked commit_.
+_See what changed_, and _Undo the last update_. Other examples are
+_Go back to the locked version_, _Open the repository_, and
+_Copy the locked commit_.
 
 Shortcuts work in the list and in a plugin menu. They act on the highlighted
 plugin, or on the plugin of the menu. Each menu entry shows its shortcut.
@@ -288,8 +294,8 @@ shows in the bar like for any operation. The result goes to `jetpack.updates`
 and to the WezTerm log. No view opens.
 
 jetpack keeps the next due time in `<root>/.next-check`. A restart or another
-WezTerm process keeps to the same interval. Set `auto_check = false` to turn
-the check off.
+WezTerm process follows the same interval. Set `auto_check = false` to disable
+the check.
 
 ## Configuration
 
@@ -332,8 +338,8 @@ jetpack.setup {
 | `dev.patterns`              | `string[]`                                     | `{}`                             | Load every plugin whose id contains one of these from `dev.path`.                             |
 | `validate`                  | `boolean`                                      | `true`                           | Check the options and the specs with warden.wz.                                               |
 | `timings`                   | `boolean`                                      | `true`                           | Time each plugin's load and `setup` for `jetpack.doctor()`. `false` measures nothing.         |
-| `auto_check`                | `table\|false`                                 | see below                        | The background check. `false` turns it off.                                                   |
-| `auto_check.enabled`        | `boolean`                                      | `true`                           | Turn the background check on or off.                                                          |
+| `auto_check`                | `table\|false`                                 | see below                        | The background check. `false` disables it.                                                    |
+| `auto_check.enabled`        | `boolean`                                      | `true`                           | Enable or disable the background check.                                                       |
 | `auto_check.interval_hours` | `number`                                       | `24`                             | Hours between checks. The minimum is 1.                                                       |
 | `auto_check.delay_seconds`  | `number`                                       | `10`                             | Seconds to wait after the first window event.                                                 |
 | `picker.title`              | `string`                                       | `"Jetpack"`                      | The title of the picker.                                                                      |
@@ -341,7 +347,7 @@ jetpack.setup {
 | `picker.icons`              | `boolean`                                      | `true`                           | Show icons.                                                                                   |
 | `picker.hints`              | `boolean`                                      | `true`                           | Show the shortcut hints.                                                                      |
 | `picker.hint_position`      | `"top"\|"status"\|"none"`                      | `"top"`                          | Where the hints show. `"status"` needs `jetpack.set_picker_adapter`.                          |
-| `picker.confirm`            | `boolean`                                      | `true`                           | Ask before `clean` deletes clones.                                                            |
+| `picker.confirm`            | `boolean`                                      | `true`                           | Ask before `clean` removes clones.                                                            |
 | `picker.progress`           | `"auto"\|"mosaic"\|"notice"\|"status"\|"none"` | `"auto"`                         | Where the progress shows. `"auto"` uses `jetpack.progress` if a layout names it.              |
 | `picker.log_pane`           | `boolean`                                      | `false`                          | Also follow the progress in a split pane.                                                     |
 | `picker.key_table`          | `string`                                       | `"jetpack_picker"`               | The name of the key table.                                                                    |
@@ -356,7 +362,7 @@ before `apply_to_config`.
 
 `setup` puts the `plugin/` directory of each checkout first on `package.path`.
 It does this before anything loads warp or warden. A plugin that loads its
-dependencies with `require "warp.api"` gets the pinned copy.
+dependencies with `require "warp.api"` loads the pinned copy.
 
 `setup` wraps `wezterm.plugin.require`. Managed URLs load from the pinned
 checkout. jetpack sends other URLs to the loader of WezTerm and records them as
@@ -364,32 +370,33 @@ not pinned. Such plugins are, for example, a dependency of one of your plugins.
 jetpack logs each one and lists it in the picker with the spec line that pins it.
 
 `setup` also wraps `wezterm.plugin.list`. It puts each installed managed plugin
-first, in place of the entry of WezTerm for the same URL. Plugins that look
-themselves up there find the pinned checkout. Until the clone of a plugin
+first, in place of the entry of WezTerm for the same URL. Plugins that search
+for themselves there find the pinned checkout. Until the clone of a plugin
 exists, the entry of WezTerm stays, so a first-run fallback finds itself.
 
 A clone exists only when jetpack checked it out at a resolved commit. If an
-install fails (for example, no tag matches the range), jetpack deletes the new
+install fails (for example, no tag matches the range), jetpack removes the new
 clone and logs the error. That WezTerm process does not try again on a reload:
 run Sync, change the spec, or restart WezTerm. Until then,
-`wezterm.plugin.require` of that URL falls back to the unpinned loader of
-WezTerm, so the config keeps working. Set `strict = true` to raise an error
+`wezterm.plugin.require` of that URL uses the unpinned loader of WezTerm
+instead, so the config keeps working. Set `strict = true` to raise an error
 instead.
 
 The lockfile keeps, for each plugin, the commit, the ref it came from, and the
-commit before the last update (`prev`, `prev_ref`) for undo. The file has a `version` field (now 1). jetpack reads
-lockfiles from before it existed, and rewrites them on the next write. A
+commit before the last update (`prev`, `prev_ref`) for undo. The file has a
+`version` field (now 1). jetpack reads lockfiles from before it existed, and
+rewrites them on the next write. A
 lockfile with a newer version is an error: update jetpack. `check` results
 stay in `wezterm.GLOBAL`. The picker and the bar know about available updates
 after a reload.
 
-Operations that run git hold a lock (`<root>/.jetpack.lock`). Two WezTerm processes
-never change the same clones at the same time. The second process reports
-"another WezTerm is already working on plugins" and does nothing. jetpack takes
-over a lock that is older than 15 minutes, or that has no `since` file, because
-a crash left it.
+Operations that run git hold a lock (`<root>/.jetpack.lock`). Two WezTerm
+processes never change the same clones at the same time. The second process
+reports "another WezTerm is already working on plugins" and does nothing.
+jetpack takes a lock that is older than 15 minutes, or that has
+no `since` file, because a crash left it.
 
-A lockfile commit must be a hex hash; jetpack refuses a lockfile with anything
+A lockfile commit must be a hex hash. jetpack refuses a lockfile with anything
 else, because commits go to git as arguments. Two specs whose clone directories
 would be the same (for example `a__b/c` and `a/b__c` on one host) are an error.
 
@@ -398,14 +405,14 @@ already locked: run Update. Until then the picker and `doctor` show the plugin
 as an update, because the spec no longer accepts its locked version.
 
 A plugin that `enabled` turns off is not cloned, locked or loaded. Its lockfile
-entry stays, so turning it back on restores the same commit. A clone that is
-already on disk counts as an orphan, so `clean` removes it. `jetpack.require`
-of a disabled plugin raises an error, so guard the call with the same
-condition.
+entry stays, so when you enable it again, jetpack restores the same commit. A
+clone that is already on disk counts as an orphan, so `clean` removes it.
+`jetpack.require` of a disabled plugin raises an error, so guard the call with
+the same condition.
 
 ### Not supported
 
-These are left out on purpose:
+jetpack does not support these, on purpose:
 
 - Build hooks. A plugin is Lua, so there is nothing to build.
 - Loading a plugin on an event or a key. A config reload loads every
@@ -453,7 +460,7 @@ mosaic.setup {
 
 | Module             | Shows                                                                                                                                                                                                                                               | Options                                                                                                                |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `jetpack.updates`  | The number of plugins for which the last check found a newer version. Hidden when there are none.                                                                                                                                                   | `icon` (string, or `false` to hide it; default `md_arrow_up_circle`), `names` (show the plugin names, not the number). |
+| `jetpack.updates`  | The number of plugins for which the last check found a newer version. Hidden when there are none.                                                                                                                                                   | `icon` (string, default `md_arrow_up_circle`, or `false` to hide it), `names` (show the plugin names, not the number). |
 | `jetpack.status`   | The jetpack view that is open in this window: `plugin list`, the name of a plugin, `choose updates`, `checking for updates…`, `results`, `confirm`. Hidden when no view is open, unless plugins need attention (`1 missing`, `2 unlocked`, tinted). | `icon` (default `md_link_variant`), `warn_color` (default `4`).                                                        |
 | `jetpack.progress` | The operation that runs, for example `checking beacon.wz 3/5`. Hidden otherwise.                                                                                                                                                                    | `icon` (default `md_sync`), `prefix` (keep the `jetpack:` prefix).                                                     |
 
@@ -478,8 +485,8 @@ unpinned copy. Run `jetpack.sync()` to install the clone.
 ### An operation does nothing
 
 If the report says "another WezTerm is already working on plugins", another
-process holds the lock. Wait for it to end. jetpack takes over a lock that is
-older than 15 minutes. If a plugin shows as failed, check for uncommitted
+process holds the lock. Wait for it to end. jetpack takes a lock
+that is older than 15 minutes. If a plugin shows as failed, check for uncommitted
 changes in its clone. jetpack never checks out over them.
 
 ### The picker does not show an update
@@ -492,7 +499,7 @@ example `~1.4` excludes `1.5.0`.
 Run `jetpack.doctor()` for a report of git, the lockfile, the hooks, and the
 real load path of each plugin. File
 [issues](https://github.com/sravioli/jetpack.wz/issues) with the report, the
-plugin revision, the WezTerm build, and the lines of `spec` that are involved.
+plugin revision, the WezTerm build, and the lines of `spec` for the problem.
 
 ## Development
 
@@ -538,9 +545,9 @@ need focused specs.
 `scripts/screenshots.sh` makes the images in `.github/assets`. It installs demo
 plugins from throwaway git repositories, so it does not use the network or your
 own plugins. It needs KDE Plasma (`spectacle`), `wezterm`, `git`, ImageMagick,
-and sibling checkouts of warp.wz, warden.wz, and mosaic.wz. Run it from a
-session that you leave alone, because each shot opens a window that must keep
-the focus.
+and sibling checkouts of warp.wz, warden.wz, and mosaic.wz. Run it in a
+session that you do not use during the run, because each shot opens a window
+that must keep the focus.
 
 ```sh
 scripts/screenshots.sh                 # every scene
