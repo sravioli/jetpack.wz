@@ -227,12 +227,21 @@ function M.list(entries, root, dev)
     end
   end
 
-  local list, by_id, by_url, visiting = {}, {}, {}, {}
+  local list, by_id, by_url, visiting, by_path = {}, {}, {}, {}, {}
   local function add(s, entry)
     if by_id[s.id] or visiting[s.id] then
       return
     end
     visiting[s.id] = true
+    -- `a__b/c` and `a/b__c` share a clone directory (and `A/b` and `a/b` do on
+    -- a case-insensitive disk): refuse, or they would overwrite each other.
+    if not s.local_dir then
+      local other = by_path[s.path:lower()]
+      if other then
+        error(("%s and %s would share the clone %s"):format(other, s.id, s.path), 0)
+      end
+      by_path[s.path:lower()] = s.id
+    end
     for _, dep in ipairs(type(entry) == "table" and entry.dependencies or {}) do
       if enabled(dep) then
         local d = M.normalize(dep, root)
