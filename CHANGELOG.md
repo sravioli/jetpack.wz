@@ -2,6 +2,24 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [0.4.0](https://github.com/sravioli/jetpack.wz/compare/62f925603963ba7f5b633417a241c788769bdc38..0.4.0) - 2026-12-14
+#### Features
+- (**status**) flag plugins whose spec no longer accepts the lock - ([612b9bf](https://github.com/sravioli/jetpack.wz/commit/612b9bf6c6c897d229ce85a6645ad593f320a13c)) - sravioli
+#### Bug Fixes
+- (**api**) require warp 1.0.1 or newer - ([2f86174](https://github.com/sravioli/jetpack.wz/commit/2f86174b761fa910f4cf432bc794b96b4455587c)) - sravioli
+- (**git**) run git without terminal or credential prompts - ([b7defcc](https://github.com/sravioli/jetpack.wz/commit/b7defcce437f7cc04fe7ad3740af35dac4c45faa)) - sravioli
+- (**hook**) drop a stale plugin bootstrap snapshot - ([1045160](https://github.com/sravioli/jetpack.wz/commit/1045160b491688086e34789d3870553c1e882d20)) - sravioli
+- (**lock**) build the plugin lock atomically and expire one without since - ([4ef0087](https://github.com/sravioli/jetpack.wz/commit/4ef0087623badc4f3af01969bcc85e57246f39c5)) - sravioli
+- (**lockfile**) accept only hex hashes as commits - ([051362f](https://github.com/sravioli/jetpack.wz/commit/051362f6a100e5440f8a13f70471f7a217734211)) - sravioli
+- (**spec**) refuse two specs that share a clone directory - ([6e3720e](https://github.com/sravioli/jetpack.wz/commit/6e3720e00ee5b3a795711a20c2fe10e55819229a)) - sravioli
+- (**sync**) install plugins that preclone just cloned - ([22db4a2](https://github.com/sravioli/jetpack.wz/commit/22db4a2e8d57980af360a976e28413a485c2fe4e)) - sravioli
+- do not clone a failed plugin again on every reload - ([6e3faf7](https://github.com/sravioli/jetpack.wz/commit/6e3faf7dc59532d139422112941301dafa3eb0e0)) - sravioli
+#### Continuous Integration
+- pin release actions to commit SHAs - ([c352856](https://github.com/sravioli/jetpack.wz/commit/c352856841f902e28752c0704366160e936462aa)) - sravioli
+- install selene from its release binary - ([62f9256](https://github.com/sravioli/jetpack.wz/commit/62f925603963ba7f5b633417a241c788769bdc38)) - sravioli
+
+- - -
+
 ## [0.3.0](https://github.com/sravioli/jetpack.wz/compare/86170cb32ed051bd7556d59c328bdcf965d4bedd..0.3.0) - 2026-11-29
 #### Features
 - ![BREAKING](https://img.shields.io/badge/BREAKING-red) (**spec**) pass opts to setup, add init, dependencies and dev - ([86170cb](https://github.com/sravioli/jetpack.wz/commit/86170cb32ed051bd7556d59c328bdcf965d4bedd)) - sravioli
