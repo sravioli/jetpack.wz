@@ -73,6 +73,31 @@ function M.set_available(id, value)
   end
 end
 
+-- ── Failed installs ─────────────────────────────────────────────────────────
+
+---What a spec asks for: a changed spec is worth another install attempt.
+---@param s Jetpack.Spec
+---@return string
+local function fingerprint(s)
+  return table.concat({ s.url, s.version or "", s.tag or "", s.commit or "", s.branch or "" }, "\n")
+end
+
+---Whether installing `s`, as it is now, already failed in this WezTerm
+---process. Kept in GLOBAL: a reload must not clone it again.
+---@param s Jetpack.Spec
+---@return boolean
+function M.install_failed(s)
+  local store = wezterm.GLOBAL or M._local
+  return store["jetpack.install_failed:" .. s.id] == fingerprint(s)
+end
+
+---@param s Jetpack.Spec
+---@param failed boolean
+function M.set_install_failed(s, failed)
+  local store = wezterm.GLOBAL or M._local
+  store["jetpack.install_failed:" .. s.id] = failed and fingerprint(s) or nil
+end
+
 -- ── Progress (read by the `jetpack.progress` mosaic module) ─────────────────
 
 local PROGRESS = "jetpack.progress"

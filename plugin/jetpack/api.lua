@@ -37,11 +37,12 @@ M.VERSION = "0.3.0"
 local OWN = { "sravioli/warp.wz", "sravioli/warden.wz" }
 
 ---Clones that are missing get installed now: the only time git runs while the
----config loads.
+---config loads. One whose install failed in this WezTerm process is not tried
+---again until its spec changes or Sync runs, so a reload never clones it again.
 local function install_missing()
   local missing = {}
   for _, s in ipairs(state.list) do
-    if not s.local_dir and not hook.exists(s.path) then
+    if not s.local_dir and not hook.exists(s.path) and not state.install_failed(s) then
       missing[#missing + 1] = s
     end
   end

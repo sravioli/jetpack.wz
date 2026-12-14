@@ -369,7 +369,8 @@ exists, the entry of WezTerm stays, so a first-run fallback finds itself.
 
 A clone exists only when jetpack checked it out at a resolved commit. If an
 install fails (for example, no tag matches the range), jetpack deletes the new
-clone and logs the error. It tries again on the next reload. Until then,
+clone and logs the error. That WezTerm process does not try again on a reload:
+run Sync, change the spec, or restart WezTerm. Until then,
 `wezterm.plugin.require` of that URL falls back to the unpinned loader of
 WezTerm, so the config keeps working. Set `strict = true` to raise an error
 instead.

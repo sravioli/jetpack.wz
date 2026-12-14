@@ -408,6 +408,13 @@ describe("jetpack operations (git)", function()
       end
     end
     assert.is_true(logged)
+
+    -- A reload in the same process does not clone it again; a changed spec does.
+    children = 0
+    setup { version = "^9" }
+    assert.equal(0, children)
+    setup { version = "^1" }
+    assert.is_true(require("jetpack.hook").exists(s.path))
   end)
 
   it("refuses to clean a clone with local work", function()

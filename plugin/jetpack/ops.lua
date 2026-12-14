@@ -156,11 +156,11 @@ local function install(s, locks, cloned)
     ok, err = not cloned, cloned or nil
   end
   if not ok then
+    state.set_install_failed(s, true)
     return result(s, "install", false, err), false
   end
   -- From here on a failure deletes the fresh clone: a clone only exists when
-  -- it is checked out at a resolved commit, so setup never loads it unpinned
-  -- and retries (and logs) the install on every reload.
+  -- it is checked out at a resolved commit, so setup never loads it unpinned.
   local entry = locks[s.id]
   local fail
   if not entry then
@@ -180,8 +180,10 @@ local function install(s, locks, cloned)
     if not removed then
       fail = ("%s; could not remove the clone: %s"):format(tostring(fail), tostring(rerr))
     end
+    state.set_install_failed(s, true)
     return result(s, "install", false, fail), false
   end
+  state.set_install_failed(s, false)
   local changed = locks[s.id] == nil
   locks[s.id] = entry
   return result(s, "installed", true, label(entry)), changed
