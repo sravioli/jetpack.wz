@@ -638,9 +638,7 @@ function M.doctor()
     add("info", "automatic check: off")
   end
 
-  local held = io.open(cfg.root .. "/.jetpack.lock/since", "r")
-  if held then
-    held:close()
+  if fs.is_dir(cfg.root .. "/.jetpack.lock") then
     add("warn", "lock: another WezTerm process is working on plugins (%s/.jetpack.lock)", cfg.root)
   end
 
@@ -680,14 +678,23 @@ end
 
 -- ── Lock between WezTerm processes ────────────────────────────────────────
 
--- A directory, because creating one is atomic: of two processes racing, one
--- gets it. Older than this, it is taken to be left over from a crash.
+-- A directory with a `since` file, built under a unique name and renamed into
+-- place: a rename onto a held lock fails (POSIX: not empty, Windows: exists),
+-- so of two processes racing, one gets it, and a held lock always has
+-- `since`. Older than this, it is taken to be left over from a crash.
 M.LOCK_STALE = 15 * 60
 
 local held = 0 -- nesting depth in this Lua state
+local token -- `since` of the lock this Lua state holds
+local seq = 0
 
 local function lock_dir()
   return config.get().root .. "/.jetpack.lock"
+end
+
+local function unique(dir)
+  seq = seq + 1
+  return ("%s.%x%x%x"):format(dir, os.time(), math.random(0, 0x7fffffff), seq)
 end
 
 local function rmdir(dir)
@@ -699,14 +706,39 @@ local function rmdir(dir)
   end
 end
 
+---@return integer|nil at unix time the lock was taken
+---@return string|nil text the whole `since` file, which names its holder
 local function since(dir)
   local f = io.open(dir .. "/since", "r")
   if not f then
     return nil
   end
-  local t = tonumber(f:read "*a")
+  local text = f:read "*a"
   f:close()
-  return t
+  return tonumber(text:match "^%s*(%d+)"), text
+end
+
+---Create the lock at `dir`, `since` included.
+---@return boolean ok
+---@return string|nil err when it could not even try
+local function take(dir)
+  local tmp = unique(dir)
+  local ok, err = deps.warp.filesystem.mkdir(tmp)
+  if not ok then
+    return false, err
+  end
+  local text = ("%d %s"):format(os.time(), tmp:sub(#dir + 2))
+  local f = io.open(tmp .. "/since", "w")
+  if f then
+    f:write(text)
+    f:close()
+  end
+  if f and os.rename(tmp, dir) then
+    token = text
+    return true
+  end
+  rmdir(tmp)
+  return false, not f and ("cannot write " .. tmp .. "/since") or nil
 end
 
 ---@return boolean ok
@@ -719,16 +751,28 @@ local function acquire()
   local fs = deps.warp.filesystem
   fs.mkdir(config.get().root)
   local dir = lock_dir()
-  local argv = fs.is_win and { "cmd.exe", "/d", "/c", "mkdir", (dir:gsub("/", "\\")) }
-    or { "mkdir", "--", dir }
-  local ok, _, err = deps.warp.process.run(argv)
+  local ok, err = take(dir)
   if not ok and fs.is_dir(dir) then
-    local at = since(dir)
-    if at and os.time() - at > M.LOCK_STALE then
-      rmdir(dir)
-      ok, _, err = deps.warp.process.run(argv)
-    else
-      local ago = at and math.max(0, os.time() - at) or nil
+    local at, text = since(dir)
+    -- No `since`: not made by `take`, so a crash (or an older jetpack) left it.
+    if not at or os.time() - at > M.LOCK_STALE then
+      -- Move it aside: of two processes taking over, one rename wins. If what
+      -- moved is not the lock judged stale, another process took over first:
+      -- put its lock back.
+      local aside = unique(dir)
+      if os.rename(dir, aside) then
+        local _, moved = since(aside)
+        if moved == text then
+          rmdir(aside)
+          ok, err = take(dir)
+        else
+          os.rename(aside, dir)
+        end
+      end
+    end
+    if not ok then
+      local held_at = since(dir)
+      local ago = held_at and math.max(0, os.time() - held_at) or nil
       return false,
         ("another WezTerm is already working on plugins%s"):format(
           ago and (" (for %ds)"):format(ago) or ""
@@ -738,11 +782,6 @@ local function acquire()
   if not ok then
     return false, "cannot create " .. dir .. ": " .. tostring(err)
   end
-  local f = io.open(dir .. "/since", "w")
-  if f then
-    f:write(tostring(os.time()))
-    f:close()
-  end
   held = 1
   return true
 end
@@ -750,7 +789,13 @@ end
 local function release()
   held = math.max(0, held - 1)
   if held == 0 then
-    rmdir(lock_dir())
+    local dir = lock_dir()
+    -- Taken over meanwhile (we ran past LOCK_STALE): the lock is not ours.
+    local _, text = since(dir)
+    if text == token then
+      rmdir(dir)
+    end
+    token = nil
   end
 end
 

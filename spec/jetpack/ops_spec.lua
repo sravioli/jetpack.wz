@@ -181,6 +181,28 @@ describe("jetpack operations (git)", function()
     assert.is_nil(io.open(dir .. "/since"))
   end)
 
+  it("takes over a lock that has no `since`, and leaves a lock it lost alone", function()
+    setup()
+    local dir = tmp .. "/root/.jetpack.lock"
+    -- A crash between creating the lock and writing `since` (or an older jetpack).
+    sh(("mkdir '%s'"):format(dir))
+    local texts = {}
+    for _, c in ipairs(ops.doctor()) do
+      texts[#texts + 1] = c.text
+    end
+    assert.matches("another WezTerm process", table.concat(texts, "\n"))
+    assert.equal("current", ops.check()[1].action)
+    assert.is_false(require("jetpack.deps").warp.filesystem.is_dir(dir))
+
+    -- Another process takes the lock over while this one runs: release keeps it.
+    local report = ops.locked(function()
+      sh(("rm -rf '%s' && mkdir '%s' && printf '1 other' > '%s/since'"):format(dir, dir, dir))
+      return {}
+    end)()
+    assert.same({}, report)
+    assert.equal("1 other", io.open(dir .. "/since"):read "*a")
+  end)
+
   it("lets only one of several real processes hold the lock at a time", function()
     local root, log = tmp .. "/root", tmp .. "/lock.log"
     sh(("mkdir -p '%s'"):format(root))
