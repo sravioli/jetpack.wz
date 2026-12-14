@@ -66,12 +66,12 @@ describe("jetpack.api", function()
   end)
 
   describe("setup", function()
-    it("adds warp and warden when the spec lacks them, warp at 1.0 or newer", function()
+    it("adds warp and warden when the spec lacks them, warp at 1.0.1 or newer", function()
       -- Their clones are missing, so make the install a no-op: another process holds the lock.
       sh(("mkdir -p '%s/root/.jetpack.lock'"):format(tmp))
       sh(("echo %d > '%s/root/.jetpack.lock/since'"):format(os.time(), tmp))
       setup {}
-      assert.equal(">=1.0.0", state.by_id["sravioli/warp.wz"].version)
+      assert.equal(">=1.0.1", state.by_id["sravioli/warp.wz"].version)
       assert.is_not_nil(state.by_id["sravioli/warden.wz"])
       assert.is_nil(state.by_id["sravioli/warden.wz"].version)
     end)

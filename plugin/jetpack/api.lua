@@ -136,9 +136,10 @@ function M.setup(opts)
   local list, by_id, by_url = spec.list(cfg.spec, cfg.root, cfg.dev)
   for _, id in ipairs(OWN) do
     if not by_id[id] then
-      -- warp 1.0 added `filesystem.write_file`, which the lockfile needs.
+      -- warp 1.0 added `filesystem.write_file`, which the lockfile needs;
+      -- 1.0.1 added `warp.log`, which harbor, lantern and mosaic need at load.
       local s =
-        spec.normalize(id == "sravioli/warp.wz" and { id, version = ">=1.0.0" } or id, cfg.root)
+        spec.normalize(id == "sravioli/warp.wz" and { id, version = ">=1.0.1" } or id, cfg.root)
       list[#list + 1], by_id[s.id], by_url[spec.url_key(s.url)] = s, s, s
     end
   end

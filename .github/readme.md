@@ -78,8 +78,9 @@ The modules `jetpack.status` and `jetpack.updates` for mosaic.wz show the open v
 Requires **WezTerm nightly** and Git. Set `git` to the executable path if Git is not on `PATH`.
 
 jetpack installs [warp.wz](https://github.com/sravioli/warp.wz) and
-[warden.wz](https://github.com/sravioli/warden.wz) and pins them itself.
-Add `sravioli/warp.wz` or `sravioli/warden.wz` to `spec` to choose their version.
+[warden.wz](https://github.com/sravioli/warden.wz) and pins them itself
+(warp at `>=1.0.1`). Add `sravioli/warp.wz` or `sravioli/warden.wz` to `spec`
+to choose their version.
 [mosaic.wz](https://github.com/sravioli/mosaic.wz) is optional.
 
 ### Install and run
