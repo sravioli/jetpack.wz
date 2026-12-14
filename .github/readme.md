@@ -107,7 +107,7 @@ package.path = dir .. "/plugin/?.lua;" .. dir .. "/plugin/?/init.lua;" .. packag
 local jetpack = require "jetpack.api"
 jetpack.setup {
   spec = {
-    { "sravioli/jetpack.wz", version = "^0.1" }, -- lets jetpack update itself
+    { "sravioli/jetpack.wz", version = "^0.4" }, -- lets jetpack update itself
     { "sravioli/beacon.wz", version = "*" },
     { "sravioli/chord.wz", tag = "1.3.0" },
     { "kanagawa-community/wezterm", branch = "main" },

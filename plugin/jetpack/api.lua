@@ -8,7 +8,7 @@
 ---local jetpack = require "jetpack.api" -- after the bootstrap snippet
 ---jetpack.setup {
 ---  spec = {
----    { "sravioli/jetpack.wz", version = "^0.1" },
+---    { "sravioli/jetpack.wz", version = "^0.4" },
 ---    { "sravioli/beacon.wz", version = "*" },
 ---  },
 ---}
