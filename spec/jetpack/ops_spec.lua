@@ -275,7 +275,7 @@ describe("jetpack operations (git)", function()
     -- The fetches ran in one process (plus resolution), not one per plugin.
     local fetches = 0
     for _, argv in ipairs(wezterm._child_calls) do
-      if argv[2] == "-C" and argv[4] == "fetch" then
+      if not argv[1]:match "sh$" and table.concat(argv, " "):find(" fetch ", 1, true) then
         fetches = fetches + 1
       end
     end

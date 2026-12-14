@@ -200,11 +200,16 @@ describe("jetpack.git", function()
 
   it("uses the configured git executable", function()
     require("jetpack.config").parse { git = "/nonexistent/git" }
+    local seen
     wezterm._child = function(argv)
-      assert.equal("/nonexistent/git", argv[1])
+      seen = argv
       return wezterm._real_child(argv)
     end
     commit "one"
     git.clone(url, tmp .. "/clone")
+    -- Never prompts: no terminal prompt on POSIX, no credential dialogs.
+    assert.matches("env$", seen[1])
+    assert.same({ "GIT_TERMINAL_PROMPT=0", "/nonexistent/git" }, { seen[2], seen[3] })
+    assert.same({ "-c", "credential.interactive=never", "clone" }, { seen[4], seen[5], seen[6] })
   end)
 end)

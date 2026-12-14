@@ -12,14 +12,32 @@ local semver = require "jetpack.semver"
 
 local M = {}
 
+-- Never prompt: a credential prompt on the terminal WezTerm started from, or a
+-- helper's dialog, would hang the config load. `credential.interactive` needs
+-- git 2.46; older git ignores it, and POSIX also gets GIT_TERMINAL_PROMPT.
+-- shortcut: an ssh host-key prompt can still wait on /dev/tty (BatchMode
+-- would override the user's core.sshCommand); upgrade if ssh URLs hang.
+---Command prefix that runs git without prompts. git is resolved here: a
+---GUI-launched WezTerm can have a short PATH.
+---@return string[]
+local function git_cmd()
+  local git = config.get().git
+  git = deps.warp.process.which(git) or git
+  local cmd = deps.warp.filesystem.is_win and { git } or { "env", "GIT_TERMINAL_PROMPT=0", git }
+  cmd[#cmd + 1], cmd[#cmd + 2] = "-c", "credential.interactive=never"
+  return cmd
+end
+
 ---@param argv string[]
 ---@return boolean ok
 ---@return string stdout trimmed
 ---@return string stderr trimmed
 local function run(argv)
-  local git = config.get().git
-  table.insert(argv, 1, git)
-  local ok, out, err = deps.warp.process.run(argv, { which = { path = git } })
+  local cmd = git_cmd()
+  for _, a in ipairs(argv) do
+    cmd[#cmd + 1] = a
+  end
+  local ok, out, err = deps.warp.process.run(cmd)
   return ok, (out:gsub("%s+$", "")), (err:gsub("%s+$", ""))
 end
 
@@ -73,7 +91,8 @@ function M.clone_all(jobs)
   end
   local git = deps.warp.process.which(config.get().git) or config.get().git
   local script = "g=$1; shift; while [ $# -ge 2 ]; do u=$1; d=$2; shift 2; "
-    .. '( "$g" clone --quiet -- "$u" "$d" 2>"$d.err"; echo $? >"$d.rc" ) & done; wait'
+    .. '( GIT_TERMINAL_PROMPT=0 "$g" -c credential.interactive=never clone --quiet -- "$u" "$d" '
+    .. '2>"$d.err"; echo $? >"$d.rc" ) & done; wait'
   local argv = { "sh", "-c", script, "sh", git }
   for _, j in ipairs(jobs) do
     argv[#argv + 1], argv[#argv + 2] = j.url, j.dir
@@ -116,7 +135,8 @@ function M.fetch_all(dirs)
     return out
   end
   local git = deps.warp.process.which(config.get().git) or config.get().git
-  local script = 'g=$1; shift; for d do ( "$g" -C "$d" fetch --quiet --tags --force origin '
+  local script = 'g=$1; shift; for d do ( GIT_TERMINAL_PROMPT=0 "$g" -c credential.interactive=never '
+    .. '-C "$d" fetch --quiet --tags --force origin '
     .. '2>"$d/.git/jetpack-fetch.err"; echo $? >"$d/.git/jetpack-fetch.rc" ) & done; wait'
   local argv = { "sh", "-c", script, "sh", git }
   for _, dir in ipairs(dirs) do
