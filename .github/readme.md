@@ -386,7 +386,16 @@ after a reload.
 Operations that run git hold a lock (`<root>/.jetpack.lock`). Two WezTerm processes
 never change the same clones at the same time. The second process reports
 "another WezTerm is already working on plugins" and does nothing. jetpack takes
-over a lock that is older than 15 minutes, because a crash left it.
+over a lock that is older than 15 minutes, or that has no `since` file, because
+a crash left it.
+
+A lockfile commit must be a hex hash; jetpack refuses a lockfile with anything
+else, because commits go to git as arguments. Two specs whose clone directories
+would be the same (for example `a__b/c` and `a/b__c` on one host) are an error.
+
+A spec change, such as a new `version` range, does not move a plugin that is
+already locked: run Update. Until then the picker and `doctor` show the plugin
+as an update, because the spec no longer accepts its locked version.
 
 A plugin that `enabled` turns off is not cloned, locked or loaded. Its lockfile
 entry stays, so turning it back on restores the same commit. A clone that is

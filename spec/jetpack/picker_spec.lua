@@ -171,6 +171,11 @@ describe("jetpack.picker", function()
     assert.same({ "copy_path" }, ids { state = "local" })
     assert.equal("Update to 1.1.0", picker.menu_items(row)[1].text)
     assert.equal("locked at 1.0.0; 1.1.0 is available", picker.describe(row))
+    -- A spec that no longer accepts its lock: an update, with nothing checked yet.
+    local outdated = { state = "update", outdated = true, locked = { commit = "1", ref = "1.0.0" } }
+    assert.equal("Update to what the spec accepts", picker.menu_items(outdated)[1].text)
+    assert.equal("1.0.0 → spec", picker.version_text(outdated))
+    assert.matches("no longer accepts", picker.describe(outdated))
   end)
 
   it("opens a plugin's menu on Enter, with shortcuts shown, and Back returns", function()

@@ -30,6 +30,7 @@ local state = require "jetpack.state"
 ---@field locked?   Jetpack.LockEntry
 ---@field head?     string
 ---@field available? Jetpack.Available
+---@field outdated? boolean the spec no longer accepts the locked version (state is `update`)
 
 local M = {}
 
@@ -510,6 +511,28 @@ function M.clean(paths)
   return report
 end
 
+---Whether the spec still accepts its locked entry. Only what the lockfile
+---says is checked (no git); a default-branch spec always accepts.
+---@param s Jetpack.Spec
+---@param entry Jetpack.LockEntry
+---@return boolean
+local function accepts(s, entry)
+  local kind = require("jetpack.spec").kind(s)
+  if kind == "commit" then
+    return not s.commit:match "^%x+$" or entry.commit:sub(1, #s.commit) == s.commit:lower()
+  elseif not entry.ref then
+    return true
+  elseif kind == "tag" then
+    return entry.ref == s.tag
+  elseif kind == "version" then
+    local v = require("jetpack.semver").parse(entry.ref)
+    return v ~= nil and require("jetpack.semver").matches(s.range, v)
+  elseif kind == "branch" then
+    return entry.ref == s.branch
+  end
+  return true
+end
+
 ---Locked, checked-out and available versions per plugin. Runs git twice per
 ---clone (HEAD and dirty), so call it on demand, not on every reload.
 ---@return Jetpack.Status[]
@@ -537,6 +560,9 @@ function M.status()
         row.state = "unlocked"
       elseif row.head ~= row.locked.commit then
         row.state = "drift"
+      elseif not accepts(s, row.locked) then
+        -- The spec changed since the lock was written; only `update` moves it.
+        row.state, row.outdated = "update", true
       elseif row.available and row.available.commit ~= row.locked.commit then
         row.state = "update"
       else
@@ -652,17 +678,18 @@ function M.doctor()
     local where = found and found:gsub("\\", "/") or nil
     local pinned = where and s and where:sub(1, #s.path + 1) == s.path .. "/"
     local level = (row.state == "ok" or row.state == "local") and "ok"
-      or row.state == "update" and "info"
+      or row.state == "update" and not row.outdated and "info"
       or "warn"
     if where and not pinned then
       level = "warn"
     end
     add(
       level,
-      "%s: %s%s · %s%s%s",
+      "%s: %s%s%s · %s%s%s",
       row.name,
       row.state,
       row.locked and (" " .. (row.locked.ref or row.locked.commit:sub(1, 7))) or "",
+      row.outdated and " (the spec no longer accepts it; run Update)" or "",
       row.path,
       state.timings[row.id] and (" · loaded in " .. ms(state.timings[row.id])) or "",
       where and (pinned and "" or (" · but `" .. module .. "` resolves to " .. where)) or ""

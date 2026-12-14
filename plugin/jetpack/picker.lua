@@ -237,7 +237,10 @@ end
 function M.version_text(row)
   local locked = version(row.locked)
   if row.state == "update" then
-    return ("%s → %s"):format(locked or "?", version(row.available) or "?")
+    return ("%s → %s"):format(
+      locked or "?",
+      row.outdated and "spec" or version(row.available) or "?"
+    )
   elseif row.state == "drift" then
     return ("at %s, locked %s"):format(row.head and row.head:sub(1, 7) or "?", locked or "?")
   elseif row.state == "unlocked" then
@@ -960,7 +963,11 @@ end
 function M.describe(row)
   local locked = version(row.locked)
   local available = version(row.available)
-  if row.state == "update" then
+  if row.outdated then
+    return ("locked at %s, which the spec no longer accepts; update to move it"):format(
+      locked or "?"
+    )
+  elseif row.state == "update" then
     return ("locked at %s; %s is available"):format(locked, available)
   elseif row.state == "missing" then
     return locked and ("not installed yet; locked at %s"):format(locked) or "not installed yet"
@@ -995,7 +1002,11 @@ function M.menu_items(row)
   end
   local st = row.state
   if st == "update" then
-    add("update", "md_arrow_up_circle", "Update to " .. version(row.available))
+    add(
+      "update",
+      "md_arrow_up_circle",
+      "Update to " .. (row.outdated and "what the spec accepts" or version(row.available))
+    )
     add("changes", "md_text_box_search_outline", "See what changed")
     add("check", "md_cloud_search", "Check again")
   elseif st == "missing" then

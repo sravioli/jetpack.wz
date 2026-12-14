@@ -338,3 +338,4 @@ Fields:
 - `locked` (`Jetpack.LockEntry`, optional)
 - `head` (`string`, optional)
 - `available` (`Jetpack.Available`, optional)
+- `outdated` (`boolean`, optional): the spec no longer accepts the locked version (state is `update`)

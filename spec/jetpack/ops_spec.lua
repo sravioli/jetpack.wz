@@ -325,6 +325,28 @@ describe("jetpack operations (git)", function()
     assert.equal("ok", ops.status()[1].state)
   end)
 
+  it("marks a lock the changed spec no longer accepts, until update moves it", function()
+    setup()
+    assert.equal("ok", ops.status()[1].state)
+    setup { version = "^2" }
+    local row = ops.status()[1]
+    assert.equal("update", row.state)
+    assert.is_true(row.outdated)
+    local doctor = {}
+    for _, c in ipairs(ops.doctor()) do
+      doctor[#doctor + 1] = c.level .. " " .. c.text
+    end
+    assert.matches(
+      "warn demo: update 1.1.0 %(the spec no longer accepts it",
+      table.concat(doctor, "\n")
+    )
+    assert.equal("updated", ops.update()[1].action)
+    assert.equal("2.0.0", lock_of()[src].ref)
+    row = ops.status()[1]
+    assert.equal("ok", row.state)
+    assert.is_nil(row.outdated)
+  end)
+
   it("never checks out over uncommitted changes", function()
     setup { version = "*" }
     local s = require("jetpack.state").by_id[src]
