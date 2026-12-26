@@ -2,6 +2,15 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [0.4.1](https://github.com/sravioli/jetpack.wz/compare/5f63e0412f119c1690288a1f7e95e81051ac91fc..0.4.1) - 2026-12-26
+#### Bug Fixes
+- (**setup**) wait for another WezTerm's first install instead of giving up - ([3a2d934](https://github.com/sravioli/jetpack.wz/commit/3a2d9340ddd7783032eedbe7652e550eb3a16777)) - sravioli
+#### Documentation
+- (**readme**) rewrite in plain language - ([576fdd7](https://github.com/sravioli/jetpack.wz/commit/576fdd78796f49fc7f60453e05abf962e2d60f4e)) - sravioli
+- pin jetpack at ^0.4 in the self-update example - ([5f63e04](https://github.com/sravioli/jetpack.wz/commit/5f63e0412f119c1690288a1f7e95e81051ac91fc)) - sravioli
+
+- - -
+
 ## [0.4.0](https://github.com/sravioli/jetpack.wz/compare/62f925603963ba7f5b633417a241c788769bdc38..0.4.0) - 2026-12-14
 #### Features
 - (**status**) flag plugins whose spec no longer accepts the lock - ([612b9bf](https://github.com/sravioli/jetpack.wz/commit/612b9bf6c6c897d229ce85a6645ad593f320a13c)) - sravioli
