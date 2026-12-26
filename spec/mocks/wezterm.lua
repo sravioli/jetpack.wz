@@ -31,6 +31,7 @@ end
 M.log_info = record "log_info"
 M.log_warn = record "log_warn"
 M.log_error = record "log_error"
+M.sleep_ms = record "sleep_ms"
 
 M.GLOBAL = {}
 M.home_dir = is_win and "C:\\Users\\mock" or "/home/mock"
@@ -384,6 +385,7 @@ function M._reset()
   M._dirs, M._child_calls = {}, {}
   M._child = { ok = false, stdout = "", stderr = "mock" }
   M._plugins = {}
+  M.sleep_ms = record "sleep_ms"
   M.plugin = { list = M._plugin_defaults.list, require = M._plugin_defaults.require }
   for k in pairs(M.GLOBAL) do
     M.GLOBAL[k] = nil

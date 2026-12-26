@@ -30,6 +30,11 @@ local function require_plugin(module, name)
   local original = wezterm.plugin.__jetpack and wezterm.plugin.__jetpack.require
     or wezterm.plugin.require
   ok, plugin = pcall(original, URL:format(name))
+  if not ok then
+    -- Two WezTerms cloning it at once: the loser cannot rename its clone into
+    -- place, but by then the winner's is there.
+    ok, plugin = pcall(original, URL:format(name))
+  end
   if ok and plugin then
     return plugin
   end

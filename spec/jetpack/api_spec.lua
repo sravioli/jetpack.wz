@@ -109,6 +109,37 @@ describe("jetpack.api", function()
       assert.equal(before, io.open(lockfile):read "*a")
     end)
 
+    it("waits for the other WezTerm, then uses the clones it installed", function()
+      local root = tmp .. "/root"
+      sh(("mkdir -p '%s/.jetpack.lock'"):format(root))
+      sh(("echo %d > '%s/.jetpack.lock/since'"):format(os.time(), root))
+      local naps, path = 0, nil
+      wezterm.sleep_ms = function()
+        naps = naps + 1
+        if naps == 3 then
+          path = state.by_id[state.list[1].id].path
+          sh(("mkdir -p '%s/plugin' && echo 'return {}' > '%s/plugin/init.lua'"):format(path, path))
+          sh(("rm -r '%s/.jetpack.lock'"):format(root))
+        end
+      end
+      setup(missing_spec())
+      assert.equal(3, naps)
+      assert.same({}, logged "log_error")
+      assert.is_truthy(package.path:find(path .. "/plugin/?.lua", 1, true))
+      assert.is_nil(io.open(root .. "/.jetpack.lock/since"))
+    end)
+
+    it("does not wait when the lock cannot be created", function()
+      sh(("touch '%s/root'"):format(tmp))
+      local naps = 0
+      wezterm.sleep_ms = function()
+        naps = naps + 1
+      end
+      setup(missing_spec())
+      assert.equal(0, naps)
+      assert.matches("cannot install 1 plugin", table.concat(logged "log_error"))
+    end)
+
     it("does not install, nor overwrite, a corrupt lockfile", function()
       local f = io.open(lockfile, "w")
       f:write "{ broken"

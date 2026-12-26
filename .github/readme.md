@@ -392,7 +392,9 @@ after a reload.
 
 Operations that run git hold a lock (`<root>/.jetpack.lock`). Two WezTerm
 processes never change the same clones at the same time. The second process
-reports "another WezTerm is already working on plugins" and does nothing.
+reports "another WezTerm is already working on plugins" and does nothing. The
+install at startup is the exception: it waits up to 30 seconds for the other
+process, then uses the plugins that process installed.
 jetpack takes a lock that is older than 15 minutes, or that has
 no `since` file, because a crash left it.
 

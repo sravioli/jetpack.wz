@@ -59,8 +59,17 @@ local function install_missing()
       wezterm.log_error("[jetpack] " .. tostring(locks) .. "; not installing anything")
       return {}
     end
-    local changed, cloned = false, ops.preclone(missing)
+    -- Another WezTerm may have installed some while this one waited.
+    local todo = {}
     for _, s in ipairs(missing) do
+      if hook.exists(s.path) then
+        hook.add_path(s.path)
+      else
+        todo[#todo + 1] = s
+      end
+    end
+    local changed, cloned = false, ops.preclone(todo)
+    for _, s in ipairs(todo) do
       local r, c = ops.install(s, locks, cloned[s.path])
       changed = changed or c
       if r.ok then
@@ -77,8 +86,8 @@ local function install_missing()
       end
     end
     return {}
-  end)
-  -- Another process holds the lock: a one-line failure report, nothing done.
+  end, ops.LOCK_WAIT)
+  -- Another process still holds the lock: a one-line failure report, nothing done.
   for _, r in ipairs(run()) do
     wezterm.log_error(
       ("[jetpack] cannot install %d plugin(s): %s"):format(#missing, tostring(r.detail))

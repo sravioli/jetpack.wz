@@ -46,6 +46,22 @@ describe("jetpack.deps", function()
     assert.matches("unable to load dependency warp: .*offline", err)
   end)
 
+  it("asks again when another WezTerm cloned it at the same moment", function()
+    package.preload["warp.api"] = function()
+      error "not on the path"
+    end
+    local asked = 0
+    wezterm.plugin.require = function()
+      asked = asked + 1
+      if asked == 1 then
+        error "Failed to rename"
+      end
+      return { filesystem = "from the other WezTerm" }
+    end
+    assert.equal("from the other WezTerm", require("jetpack.deps").warp.filesystem)
+    assert.equal(2, asked)
+  end)
+
   it("takes WezTerm's copy past jetpack's hook so the first install can bootstrap", function()
     package.preload["warp.api"] = function()
       error "not on the path"

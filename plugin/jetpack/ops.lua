@@ -712,6 +712,8 @@ end
 -- so of two processes racing, one gets it, and a held lock always has
 -- `since`. Older than this, it is taken to be left over from a crash.
 M.LOCK_STALE = 15 * 60
+-- Longest a first install waits, in seconds, for another WezTerm's.
+M.LOCK_WAIT = 30
 
 local held = 0 -- nesting depth in this Lua state
 local token -- `since` of the lock this Lua state holds
@@ -831,10 +833,22 @@ end
 ---Run `fn` holding the lock. When another process holds it, returns a
 ---one-line failure report instead of running.
 ---@param fn fun(...): Jetpack.Result[]
+---@param wait? integer seconds to wait for the other process first (default 0)
 ---@return fun(...): Jetpack.Result[]
-function M.locked(fn)
+function M.locked(fn, wait)
   return function(...)
     local ok, why = acquire()
+    for _ = 1, ok and 0 or (wait or 0) * 5 do
+      if since(lock_dir()) then
+        wezterm.sleep_ms(200)
+      else
+        ok, why = acquire()
+        -- Free, yet not ours to take: a real error, which waiting cannot fix.
+        if ok or not since(lock_dir()) then
+          break
+        end
+      end
+    end
     if not ok then
       return { { id = "lock", name = "jetpack", action = "lock", ok = false, detail = why } }
     end
