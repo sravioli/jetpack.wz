@@ -458,6 +458,24 @@ describe("jetpack operations (git)", function()
     assert.equal("has commits not pushed to any remote", report[1].detail)
   end)
 
+  it("refuses a path that cmd.exe would split into several folders", function()
+    setup()
+    local path = tmp .. "/root/a,b"
+    sh(("git clone -q '%s' '%s'"):format(src, path))
+    local fs = require("jetpack.deps").warp.filesystem
+    local git = require "jetpack.git"
+    local was, local_work = fs.is_win, git.local_work
+    -- The last step before the delete: from here on, act as on Windows.
+    git.local_work = function()
+      fs.is_win = true
+    end
+    local ok, report = pcall(ops.clean, { path })
+    fs.is_win, git.local_work = was, local_work
+    assert.is_true(ok, report)
+    assert.is_false(report[1].ok)
+    assert.equal("refusing path with cmd.exe metacharacters: " .. path, report[1].detail)
+  end)
+
   it("leaves dir specs alone and cleans only unlisted clones", function()
     setup()
     local root = tmp .. "/root"

@@ -95,8 +95,9 @@ local function checkout(s, commit)
   return git.checkout(s.path, commit)
 end
 
--- Characters cmd.exe interprets even inside an argv element.
-local CMD_META = '[%%&|<>^"!%c]'
+-- Characters cmd.exe interprets even inside an argv element. `, ; =` separate
+-- arguments of an unquoted path: `rmdir /s /q C:\a,b\c` deletes `C:\a`.
+local CMD_META = '[%%&|<>^"!,;=%c]'
 
 ---Delete one clone. Refuses anything that is not a direct child of the root
 ---holding a `.git` directory, and (with `keep_work`) any clone with local
