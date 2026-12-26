@@ -2,6 +2,13 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 - - -
+## [0.4.2](https://github.com/sravioli/jetpack.wz/compare/acc883d9d39b3920f861cb7fc1f01def64c7462d..0.4.2) - 2026-12-26
+#### Bug Fixes
+- (**lock**) raise when the lockfile cannot be read - ([acc883d](https://github.com/sravioli/jetpack.wz/commit/acc883d9d39b3920f861cb7fc1f01def64c7462d)) - sravioli
+- (**ops**) refuse to delete a path that cmd.exe would split - ([ec47792](https://github.com/sravioli/jetpack.wz/commit/ec47792417cf9b7764f0fea7bbec93b3760862d8)) - sravioli
+
+- - -
+
 ## [0.4.1](https://github.com/sravioli/jetpack.wz/compare/5f63e0412f119c1690288a1f7e95e81051ac91fc..0.4.1) - 2026-12-26
 #### Bug Fixes
 - (**setup**) wait for another WezTerm's first install instead of giving up - ([3a2d934](https://github.com/sravioli/jetpack.wz/commit/3a2d9340ddd7783032eedbe7652e550eb3a16777)) - sravioli
