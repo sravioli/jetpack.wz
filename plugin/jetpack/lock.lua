@@ -37,9 +37,13 @@ end
 ---@param path string
 ---@return table<string, Jetpack.LockEntry>
 function M.read(path)
-  local f = io.open(path, "r")
+  local f, err, code = io.open(path, "r")
   if not f then
-    return {}
+    if code == 2 then -- ENOENT, the same number on every platform
+      return {}
+    end
+    -- Not "empty": the next write would replace every pin in it.
+    error(("cannot read %s"):format(err or path), 0)
   end
   local text = f:read "*a"
   f:close()

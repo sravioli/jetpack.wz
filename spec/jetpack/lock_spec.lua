@@ -40,6 +40,17 @@ describe("jetpack.lock", function()
     os.remove(path)
   end)
 
+  it("refuses a lockfile it cannot open, instead of reading it as empty", function()
+    local open = io.open
+    io.open = function(path) ---@diagnostic disable-line: duplicate-set-field
+      return nil, path .. ": Permission denied", 13
+    end
+    local ok, err = pcall(lock.read, "/x/jetpack-lock.json")
+    io.open = open
+    assert.is_false(ok)
+    assert.equal("cannot read /x/jetpack-lock.json: Permission denied", err)
+  end)
+
   it("refuses a commit that is not a hash, and drops such a prev", function()
     local path = os.tmpname()
     local function read(plugins)
